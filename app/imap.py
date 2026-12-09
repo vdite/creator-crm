@@ -14,6 +14,7 @@ from typing import Callable
 
 from . import db
 from .config import settings
+from .i18n import tr
 
 log = logging.getLogger("crm.imap")
 MAX_PER_POLL = 50
@@ -52,7 +53,7 @@ def _imap_date(day: date) -> str:
 def _search(conn: imaplib.IMAP4, criteria: str) -> list[int]:
     typ, data = conn.uid("SEARCH", None, criteria)
     if typ != "OK":
-        raise RuntimeError(f"Suche im Postfach fehlgeschlagen: {data}")
+        raise RuntimeError(tr("Suche im Postfach fehlgeschlagen", "Mailbox search failed") + f": {data}")
     return sorted(int(u) for u in (data[0] or b"").split())
 
 
@@ -117,10 +118,12 @@ def resolve_target_folder(conn: imaplib.IMAP4, name: str) -> str:
             log.info("Ordner %s angelegt", candidate)
             return candidate
         errors.append(f"{candidate}: {(data or [b''])[0]!r}")
-    raise RuntimeError(
+    raise RuntimeError(tr(
         f"Abruf abgebrochen, nichts verändert: Ordner {name} ließ sich nicht anlegen "
-        f"({'; '.join(errors)}). Lege ihn im Webmail selbst an oder lass IMAP_MOVE_TO leer."
-    )
+        f"({'; '.join(errors)}). Lege ihn im Webmail selbst an oder lass IMAP_MOVE_TO leer.",
+        f"Fetching stopped, nothing changed: folder {name} could not be created "
+        f"({'; '.join(errors)}). Create it yourself in webmail or leave IMAP_MOVE_TO empty.",
+    ))
 
 
 def _uidvalidity(conn: imaplib.IMAP4) -> str:
@@ -137,7 +140,8 @@ def poll(handler: Callable[[bytes], object]) -> int:
         conn.login(settings.imap_user, settings.imap_password)
         typ, _ = conn.select(_quote(settings.imap_folder))
         if typ != "OK":
-            raise RuntimeError(f"Ordner {settings.imap_folder} nicht gefunden")
+            raise RuntimeError(tr(f"Ordner {settings.imap_folder} nicht gefunden",
+                                  f"Folder {settings.imap_folder} not found"))
         move_to = settings.imap_move_to
         can_move = can_uid_expunge = False
         if move_to:
@@ -162,11 +166,14 @@ def poll(handler: Callable[[bytes], object]) -> int:
         # "UID n:*" liefert immer auch die höchste UID – deshalb nachfiltern
         uids = [u for u in _search(conn, criteria) if u > last_uid]
         if not settings.imap_recipient and len(uids) > SAFETY_LIMIT:
-            raise RuntimeError(
+            raise RuntimeError(tr(
                 f"Abruf abgebrochen, nichts verändert: Im Ordner {settings.imap_folder} liegen {len(uids)} "
                 "Mails. Das sieht nach deinem normalen Postfach aus. Bei einem Sammelpostfach IMAP_RECIPIENT "
-                "setzen, sonst ein eigenes Postfach nur fürs CRM verwenden."
-            )
+                "setzen, sonst ein eigenes Postfach nur fürs CRM verwenden.",
+                f"Fetching stopped, nothing changed: folder {settings.imap_folder} contains {len(uids)} "
+                "emails. That looks like your regular mailbox. For a catch-all mailbox set IMAP_RECIPIENT, "
+                "otherwise use a separate mailbox just for the CRM.",
+            ))
         uids = uids[:MAX_PER_POLL]
 
         copied: list[bytes] = []
@@ -190,12 +197,14 @@ def poll(handler: Callable[[bytes], object]) -> int:
                             conn.uid("STORE", uid_b, "+FLAGS", "(\\Deleted)")
                             copied.append(uid_b)
                     if typ != "OK":
-                        move_error = f"Verschieben nach {move_to} fehlgeschlagen: {(data or [b''])[0]!r}"
+                        move_error = tr(f"Verschieben nach {move_to} fehlgeschlagen",
+                                        f"Moving to {move_to} failed") + f": {(data or [b''])[0]!r}"
                 count += 1
                 if state_key:
                     db.set_state(state_key, str(uid))
                 if move_error:
-                    raise RuntimeError(move_error + " – Abruf gestoppt, restliche Mails unverändert.")
+                    raise RuntimeError(move_error + tr(" – Abruf gestoppt, restliche Mails unverändert.",
+                                                       " – fetching stopped, remaining emails unchanged."))
             elif state_key:
                 db.set_state(state_key, str(uid))
         if copied:

@@ -1,3 +1,5 @@
+<img src="assets/icon.png" alt="" width="96" align="right">
+
 # Creator CRM
 
 [English](README.md) · **Deutsch**
@@ -5,6 +7,8 @@
 Schlankes, selbst gehostetes CRM für kleine Content Creator. Es sammelt Kontakte. Du leitest Mails einfach weiter, und Kontakt samt Kontext werden übernommen. Website, Impressum und Rechnungsadresse der Firma sucht eine KI (über OpenRouter) im Hintergrund.
 
 Bewusst klein: keine Pipelines, keine Deals, kein Mehrbenutzer-Betrieb – nur Kontakte, Verlauf und Firmendaten.
+
+Die Oberfläche gibt es auf Deutsch und Englisch (`LANGUAGE=de` bzw. `en`). Die KI schreibt ihre Zusammenfassungen in derselben Sprache oder in der, die du mit `AI_LANGUAGE` festlegst.
 
 - **Kontakte & Firmen**: Name, E-Mail, Telefon, Position, Tags, Notizen. Firmen werden automatisch über die Mail-Domain zugeordnet (nicht bei Gmail, GMX & Co.).
 - **Mail weiterleiten → Kontakt**: erkennt Weiterleitungen aus Gmail, Apple Mail, Outlook und Thunderbird (inline oder als Anhang), BCC beim Antworten, hochgeladene `.eml`-Dateien und eingefügten Text. Die Mail landet mit KI-Zusammenfassung im Verlauf; Hashtags in deiner Weiterleitungs-Notiz werden zu Tags.
@@ -25,13 +29,13 @@ Bewusst klein: keine Pipelines, keine Deals, kein Mehrbenutzer-Betrieb – nur K
 
 ```bash
 cp .env.example .env
-# .env anpassen: mindestens BASIC_AUTH_*, für KI OPENROUTER_API_KEY, für Mail IMAP_* + ALLOWED_SENDERS
+# .env anpassen: LANGUAGE=de, mindestens BASIC_AUTH_*, für KI OPENROUTER_API_KEY, für Mail IMAP_* + ALLOWED_SENDERS
 docker compose up -d --build
 ```
 
 Danach läuft die App unter <http://localhost:8090>. Unter **Status** siehst du, ob KI und Postfach funktionieren, was eingegangen ist und was die KI in den letzten 30 Tagen gekostet hat.
 
-Der Compose-Standard bindet den Port nur an `127.0.0.1`. Für Zugriff aus dem LAN die Portzeile auf `8090:8000` ändern und unbedingt `BASIC_AUTH_*` setzen. Für den Homeserver gibt es einen fertigen [Portainer-Stack](#installation-auf-dem-homeserver-portainer).
+Der Compose-Standard bindet den Port nur an `127.0.0.1`. Für Zugriff aus dem LAN die Portzeile auf `8090:8000` ändern und unbedingt `BASIC_AUTH_*` setzen. Für den Homeserver gibt es fertige Dateien für [ZimaOS/CasaOS und Portainer](#installation-auf-dem-homeserver).
 
 ## Mails ins CRM bringen
 
@@ -113,7 +117,7 @@ Dafür muss die App aus dem Internet erreichbar sein (Reverse Proxy mit HTTPS). 
 
 ## KI (OpenRouter)
 
-API-Key unter <https://openrouter.ai/settings/keys> anlegen, am besten mit Ausgabenlimit, und als `OPENROUTER_API_KEY` eintragen. Standardmodell ist `anthropic/claude-haiku-5.5` (`OPENROUTER_MODEL`). Es ist günstig und für Extraktion mehr als gut genug. Jedes andere Modell von <https://openrouter.ai/models> funktioniert auch. Zusammenfassungen und Beschreibungen schreibt die KI auf Deutsch (`AI_LANGUAGE`).
+API-Key unter <https://openrouter.ai/settings/keys> anlegen, am besten mit Ausgabenlimit, und als `OPENROUTER_API_KEY` eintragen. Standardmodell ist `anthropic/claude-haiku-5.5` (`OPENROUTER_MODEL`). Es ist günstig und für Extraktion mehr als gut genug. Jedes andere Modell von <https://openrouter.ai/models> funktioniert auch. Zusammenfassungen, Tags und Beschreibungen schreibt die KI in der Sprache der Oberfläche oder in der, die du mit `AI_LANGUAGE` festlegst.
 
 Wofür die KI genutzt wird:
 
@@ -145,6 +149,7 @@ Lokal in der `.env` (Vorlage: `.env.example`), auf dem Server als Stack-Variable
 
 | Variable | Standard | Wofür |
 |---|---|---|
+| `LANGUAGE` | `en` (bestehende Installationen: `de`) | Sprache der Oberfläche und Meldungen: `de` oder `en` |
 | `BASE_URL` | – | Adresse, unter der du die App aufrufst (Origin-Schutz hinter Proxies) |
 | `BASIC_AUTH_USER`, `BASIC_AUTH_PASSWORD` | – | Login für die Weboberfläche – im LAN unbedingt setzen |
 | `TZ` | `Europe/Berlin` | Zeitzone für die Anzeige |
@@ -152,7 +157,7 @@ Lokal in der `.env` (Vorlage: `.env.example`), auf dem Server als Stack-Variable
 | `OPENROUTER_MODEL` | `anthropic/claude-haiku-5.5` | Modell für alle KI-Schritte |
 | `AI_WEB_SEARCH` | `true` | Websuche, wenn keine Website/kein Impressum gefunden wird |
 | `AI_DATA_COLLECTION` | `deny` | nur Anbieter, die Eingaben nicht speichern/zum Training nutzen |
-| `AI_LANGUAGE` | `Deutsch` | Sprache für Zusammenfassungen |
+| `AI_LANGUAGE` | wie `LANGUAGE` | Sprache für Zusammenfassungen, z. B. `Deutsch` oder `English` |
 | `IMAP_HOST`, `IMAP_PORT`, `IMAP_SECURITY` | –, `993`, `ssl` | Mailserver (`ssl`, `starttls` oder `none`) |
 | `IMAP_USER`, `IMAP_PASSWORD` | – | Login des Postfachs |
 | `IMAP_FOLDER` | `INBOX` | abgerufener Ordner |
@@ -166,21 +171,25 @@ Lokal in der `.env` (Vorlage: `.env.example`), auf dem Server als Stack-Variable
 
 Nur im Portainer-Stack: `APP_PORT` (`8090`), `DATA_DIR` (`/DATA/AppData/creator-crm`) und `CREATOR_CRM_IMAGE` (`ghcr.io/vdite/creator-crm:latest`).
 
-## Installation auf dem Homeserver (Portainer)
+## Installation auf dem Homeserver
 
-Bei jedem Push auf `main` baut GitHub ein fertiges Image für amd64 und arm64: `ghcr.io/vdite/creator-crm:latest`. Es läuft auf ZimaOS, CasaOS, Synology, Unraid und allem anderen mit Portainer.
+Bei jedem Push auf `main` baut GitHub ein fertiges Image für amd64 und arm64: `ghcr.io/vdite/creator-crm:latest`.
 
-**Erstinstallation**
+### ZimaOS / CasaOS
 
-1. Portainer → *Stacks* → *Add stack* → Inhalt von [`deploy/portainer-stack.yml`](deploy/portainer-stack.yml) in den Web editor.
-2. Darunter bei *Environment variables* → *Advanced mode* die Einstellungen als `NAME=Wert`-Zeilen eintragen, ohne Einrückung (Vorlage: `.env.example`).
+1. [`zimaos.docker-compose.yml`](zimaos.docker-compose.yml) herunterladen und `BASIC_AUTH_PASSWORD` ändern (ohne `$`-Zeichen). Für die deutsche Oberfläche `LANGUAGE: de` setzen. `OPENROUTER_API_KEY`, die `IMAP_*`-Einstellungen und `ALLOWED_SENDERS` gleich mit eintragen oder später in den App-Einstellungen von ZimaOS.
+2. App Store → *Custom App* → **Import** → Datei auswählen → installieren.
+3. `http://<zimaos>:8090` öffnen, Benutzer `admin`.
+
+Die Datei berücksichtigt die Eigenheiten des ZimaOS-Imports: feste Werte statt `${VARIABLEN}` und ein gemeinsames Netzwerk für alle Dienste. Die Daten liegen in `/DATA/AppData/creator-crm`.
+
+### Portainer
+
+1. *Stacks* → *Add stack* → Name `creator-crm` → Inhalt von [`portainer-stack.yml`](portainer-stack.yml) in den Web editor.
+2. Darunter bei *Environment variables* → *Advanced mode* den Inhalt von [`portainer.env.example`](portainer.env.example) einfügen und anpassen (`NAME=Wert`-Zeilen, ohne Einrückung). Mindestens `BASIC_AUTH_PASSWORD` ändern, für die deutsche Oberfläche `LANGUAGE=de`. Die ausgefüllte Fassung enthält deine Passwörter – nicht ins Git.
 3. *Deploy the stack*. Die App läuft dann unter `http://<server-ip>:8090`.
 
-**Update**
-
-1. *Update the stack* mit **Re-pull image**.
-2. Ist eine neue Einstellung dazugekommen, auch die YAML durch die aktuelle `deploy/portainer-stack.yml` ersetzen – sonst kommt die Variable nicht im Container an, selbst wenn sie unten eingetragen ist.
-3. Unter **Status** oben rechts die Version prüfen (steht in `app/__init__.py`).
+**Update:** *Update the stack* mit **Re-pull image**. Ist eine neue Einstellung dazugekommen, auch die YAML durch die aktuelle `portainer-stack.yml` ersetzen – sonst kommt die Variable nicht im Container an, selbst wenn sie unten eingetragen ist. Die laufende Version steht unter **Status** oben rechts.
 
 Die Daten liegen in `/DATA/AppData/creator-crm/crm.db` (`DATA_DIR`). Für ein Backup reicht es, diese Datei zu kopieren, am besten bei gestopptem Container.
 

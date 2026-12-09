@@ -5,56 +5,61 @@
 
 <div class="cards">
   <div class="card">
-    <h2>KI (OpenRouter)</h2>
+    <h2>{{ tr('KI', 'AI') }} (OpenRouter)</h2>
     {% if cfg.ai_enabled %}
       <dl>
-        <dt>Modell</dt><dd><code>{{ cfg.openrouter_model }}</code></dd>
-        <dt>Websuche</dt><dd>{{ 'an' if cfg.ai_web_search else 'aus' }}</dd>
-        <dt>Datenschutz</dt><dd>{{ 'nur Anbieter ohne Datenspeicherung' if cfg.ai_data_collection == 'deny' else 'alle Anbieter' }}</dd>
+        <dt>{{ tr('Modell', 'Model') }}</dt><dd><code>{{ cfg.openrouter_model }}</code></dd>
+        <dt>{{ tr('Websuche', 'Web search') }}</dt><dd>{{ tr('an', 'on') if cfg.ai_web_search else tr('aus', 'off') }}</dd>
+        <dt>{{ tr('Datenschutz', 'Privacy') }}</dt><dd>{{ tr('nur Anbieter ohne Datenspeicherung', 'only providers without data retention') if cfg.ai_data_collection == 'deny' else tr('alle Anbieter', 'all providers') }}</dd>
+        <dt>{{ tr('Sprache', 'Language') }}</dt><dd>{{ cfg.ai_language }}</dd>
+        {% if lang() == 'en' %}
+        <dt>30 days</dt><dd>{{ usage.calls }} requests · ${{ '%.4f'|format(usage.cost) }} · {{ '{:,}'.format(usage.tokens) }} tokens</dd>
+        {% else %}
         <dt>30 Tage</dt><dd>{{ usage.calls }} Anfragen · {{ '%.4f'|format(usage.cost) }} $ · {{ '{:,}'.format(usage.tokens).replace(',', '.') }} Tokens</dd>
+        {% endif %}
       </dl>
     {% else %}
-      <p class="muted">Aus – <code>OPENROUTER_API_KEY</code> setzen. Ohne KI funktionieren Kontakte, Weiterleitung und Impressum-Link, aber keine Zusammenfassungen und keine automatische Rechnungsadresse.</p>
+      <p class="muted">{{ tr('Aus', 'Off') }} – <code>OPENROUTER_API_KEY</code> {{ tr('setzen. Ohne KI funktionieren Kontakte, Weiterleitung und Impressum-Link, aber keine Zusammenfassungen und keine automatische Rechnungsadresse.', 'not set. Without AI, contacts, forwarding and the Impressum link work, but there are no summaries and no automatic billing address.') }}</p>
     {% endif %}
   </div>
 
   <div class="card">
-    <h2>Postfach (IMAP)</h2>
+    <h2>{{ tr('Postfach', 'Mailbox') }} (IMAP)</h2>
     {% if cfg.imap_enabled %}
       <dl>
-        <dt>Konto</dt><dd><code>{{ cfg.imap_user }}</code> @ {{ cfg.imap_host }}</dd>
-        {% if cfg.imap_recipient %}<dt>Nur Mails an</dt><dd><code>{{ cfg.imap_recipient }}</code> (Sammelpostfach – alles andere bleibt unberührt)</dd>{% endif %}
-        <dt>Ordner</dt><dd>{{ cfg.imap_folder }}{% if cfg.imap_move_to %} → {{ cfg.imap_move_to }}{% endif %}</dd>
-        <dt>Abruf</dt><dd>alle {{ cfg.imap_poll_seconds }} s · zuletzt {{ imap_last_poll|local or 'noch nie' }}</dd>
-        <dt>Erlaubt</dt><dd>{% if cfg.allowed_senders %}{{ cfg.allowed_senders|join(', ') }}{% else %}<span class="down">niemand – ALLOWED_SENDERS setzen</span>{% endif %}</dd>
-        <dt>Echtheit</dt><dd>{% if cfg.mail_auth_server %}geprüft – nur Mails mit DMARC/DKIM-Bestätigung von <code>{{ cfg.mail_auth_server }}</code>{% else %}<span class="down">nicht geprüft</span> – <code>MAIL_AUTH_SERVER</code> setzen{% endif %}</dd>
+        <dt>{{ tr('Konto', 'Account') }}</dt><dd><code>{{ cfg.imap_user }}</code> @ {{ cfg.imap_host }}</dd>
+        {% if cfg.imap_recipient %}<dt>{{ tr('Nur Mails an', 'Only emails to') }}</dt><dd><code>{{ cfg.imap_recipient }}</code> ({{ tr('Sammelpostfach – alles andere bleibt unberührt', 'catch-all mailbox – everything else stays untouched') }})</dd>{% endif %}
+        <dt>{{ tr('Ordner', 'Folder') }}</dt><dd>{{ cfg.imap_folder }}{% if cfg.imap_move_to %} → {{ cfg.imap_move_to }}{% endif %}</dd>
+        <dt>{{ tr('Abruf', 'Fetching') }}</dt><dd>{{ tr('alle', 'every') }} {{ cfg.imap_poll_seconds }} s · {{ tr('zuletzt', 'last') }} {{ imap_last_poll|local or tr('noch nie', 'never') }}</dd>
+        <dt>{{ tr('Erlaubt', 'Allowed') }}</dt><dd>{% if cfg.allowed_senders %}{{ cfg.allowed_senders|join(', ') }}{% else %}<span class="down">{{ tr('niemand – ALLOWED_SENDERS setzen', 'nobody – set ALLOWED_SENDERS') }}</span>{% endif %}</dd>
+        <dt>{{ tr('Echtheit', 'Authenticity') }}</dt><dd>{% if cfg.mail_auth_server %}{{ tr('geprüft – nur Mails mit DMARC/DKIM-Bestätigung von', 'checked – only emails confirmed by DMARC/DKIM from') }} <code>{{ cfg.mail_auth_server }}</code>{% else %}<span class="down">{{ tr('nicht geprüft', 'not checked') }}</span> – <code>MAIL_AUTH_SERVER</code> {{ tr('setzen', 'not set') }}{% endif %}</dd>
       </dl>
       {% if imap_last_error %}<div class="flash error">{{ imap_last_error }}</div>{% endif %}
       <form method="post" action="/status/poll">
         <input type="hidden" name="csrf_token" value="{{ csrf }}">
-        <button class="secondary small">Jetzt abrufen</button>
+        <button class="secondary small">{{ tr('Jetzt abrufen', 'Fetch now') }}</button>
       </form>
     {% else %}
-      <p class="muted">Nicht eingerichtet (<code>IMAP_HOST</code>, <code>IMAP_USER</code>, <code>IMAP_PASSWORD</code>).</p>
+      <p class="muted">{{ tr('Nicht eingerichtet', 'Not set up') }} (<code>IMAP_HOST</code>, <code>IMAP_USER</code>, <code>IMAP_PASSWORD</code>).</p>
     {% endif %}
-    <p class="small muted">Webhook <code>/api/inbound</code>: {{ 'aktiv' if cfg.inbound_token else 'aus (INBOUND_TOKEN)' }}</p>
+    <p class="small muted">Webhook <code>/api/inbound</code>: {{ tr('aktiv', 'active') if cfg.inbound_token else tr('aus (INBOUND_TOKEN)', 'off (INBOUND_TOKEN)') }}</p>
   </div>
 
   <div class="card">
-    <h2>Recherche</h2>
+    <h2>{{ tr('Recherche', 'Research') }}</h2>
     <dl>
-      <dt>Wartend</dt><dd>{{ counts.get('pending', 0) + counts.get('running', 0) }}</dd>
-      <dt>Fertig</dt><dd>{{ counts.get('done', 0) }}</dd>
-      <dt>Fehlgeschlagen</dt><dd>{{ counts.get('failed', 0) }}</dd>
+      <dt>{{ tr('Wartend', 'Waiting') }}</dt><dd>{{ counts.get('pending', 0) + counts.get('running', 0) }}</dd>
+      <dt>{{ tr('Fertig', 'Done') }}</dt><dd>{{ counts.get('done', 0) }}</dd>
+      <dt>{{ tr('Fehlgeschlagen', 'Failed') }}</dt><dd>{{ counts.get('failed', 0) }}</dd>
     </dl>
   </div>
 </div>
 
 <div class="card table-wrap">
-  <h2>Eingang (letzte 50)</h2>
+  <h2>{{ tr('Eingang (letzte 50)', 'Incoming (last 50)') }}</h2>
   {% if inbound %}
   <table>
-    <thead><tr><th>Zeit</th><th>Quelle</th><th>Absender</th><th>Betreff</th><th>Ergebnis</th></tr></thead>
+    <thead><tr><th>{{ tr('Zeit', 'Time') }}</th><th>{{ tr('Quelle', 'Source') }}</th><th>{{ tr('Absender', 'Sender') }}</th><th>{{ tr('Betreff', 'Subject') }}</th><th>{{ tr('Ergebnis', 'Result') }}</th></tr></thead>
     <tbody>
     {% for r in inbound %}
       <tr>
@@ -68,6 +73,6 @@
     {% endfor %}
     </tbody>
   </table>
-  {% else %}<p class="muted">Noch nichts eingegangen.</p>{% endif %}
+  {% else %}<p class="muted">{{ tr('Noch nichts eingegangen.', 'Nothing received yet.') }}</p>{% endif %}
 </div>
 {% endblock %}

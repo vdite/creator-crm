@@ -4,9 +4,10 @@
 !.env.example
 
 # Lokale Deployment-Dateien und Image-Export (Server-Adresse, Passwörter, Keys)
-deploy/portainer-env.txt
-deploy/*.env
+deploy/
 dist/
+portainer.env
+*.local.yml
 
 # Gespeicherte Mails (enthalten Adressen und Server-Kopfzeilen)
 *.eml

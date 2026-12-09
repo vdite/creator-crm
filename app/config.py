@@ -2,6 +2,8 @@
 import os
 from urllib.parse import urlparse
 
+from . import i18n
+
 
 def _env(name: str, default: str = "") -> str:
     return os.getenv(name, default).strip()
@@ -22,7 +24,7 @@ def _int(name: str, default: int) -> int:
 def _choice(name: str, default: str, choices: set[str]) -> str:
     value = _env(name, default).lower()
     if value not in choices:
-        raise ValueError(f"{name} muss einer dieser Werte sein: {', '.join(sorted(choices))}")
+        raise ValueError(f"{name} must be one of / muss einer dieser Werte sein: {', '.join(sorted(choices))}")
     return value
 
 
@@ -45,6 +47,8 @@ def _matches(address: str, patterns: list[str]) -> bool:
     return False
 
 
+PLACEHOLDER_PASSWORD = "CHANGE-ME"
+
 DEFAULT_USER_AGENT = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
@@ -56,17 +60,27 @@ class Settings:
         self.data_dir = _env("DATA_DIR", "/data")
         self.db_path = os.path.join(self.data_dir, "crm.db")
         self.tz = _env("TZ", "Europe/Berlin")
+        # de | en – leer: bestehende Installationen deutsch, neue englisch (siehe i18n.resolve)
+        try:
+            self.language = i18n.parse(_env("LANGUAGE"))
+        except ValueError:
+            raise ValueError("LANGUAGE must be de or en / LANGUAGE muss de oder en sein") from None
 
         # Web
         self.base_url = _env("BASE_URL").rstrip("/")
         if self.base_url:
             parsed = urlparse(self.base_url)
             if parsed.scheme not in {"http", "https"} or not parsed.netloc:
-                raise ValueError("BASE_URL muss eine vollständige http(s)-URL sein")
+                raise ValueError("BASE_URL must be a full http(s) URL / BASE_URL muss eine vollständige http(s)-URL sein")
         self.basic_auth_user = _env("BASIC_AUTH_USER")
         self.basic_auth_password = os.getenv("BASIC_AUTH_PASSWORD", "")
         if self.basic_auth_user and not self.basic_auth_password:
-            raise ValueError("BASIC_AUTH_PASSWORD darf bei gesetztem BASIC_AUTH_USER nicht leer sein")
+            raise ValueError("BASIC_AUTH_PASSWORD must not be empty when BASIC_AUTH_USER is set / "
+                             "BASIC_AUTH_PASSWORD darf bei gesetztem BASIC_AUTH_USER nicht leer sein")
+        if self.basic_auth_password.strip().upper() == PLACEHOLDER_PASSWORD:
+            # Platzhalter aus der ZimaOS-Vorlage – sonst liefe die App mit einem bekannten Passwort
+            raise ValueError("Change BASIC_AUTH_PASSWORD (still CHANGE-ME) / "
+                             "BASIC_AUTH_PASSWORD ändern (steht noch auf CHANGE-ME)")
 
         # KI über OpenRouter
         self.openrouter_api_key = _env("OPENROUTER_API_KEY")
@@ -75,7 +89,8 @@ class Settings:
         self.ai_web_search = _bool("AI_WEB_SEARCH", True)
         # deny = nur Anbieter, die Eingaben weder speichern noch zum Training nutzen
         self.ai_data_collection = _choice("AI_DATA_COLLECTION", "deny", {"deny", "allow"})
-        self.ai_language = _env("AI_LANGUAGE", "Deutsch")
+        # Leer = passend zur Sprache der Oberfläche
+        self.ai_language_setting = _env("AI_LANGUAGE")
 
         # E-Mail-Import per IMAP
         self.imap_host = _env("IMAP_HOST")
@@ -90,7 +105,7 @@ class Settings:
         # alles andere im Postfach bleibt unberührt.
         self.imap_recipient = _env("IMAP_RECIPIENT").lower()
         if self.imap_recipient and "@" not in self.imap_recipient:
-            raise ValueError("IMAP_RECIPIENT muss eine E-Mail-Adresse sein")
+            raise ValueError("IMAP_RECIPIENT must be an email address / IMAP_RECIPIENT muss eine E-Mail-Adresse sein")
 
         # Wer darf Mails ins CRM schicken? Zugleich deine eigenen Adressen (nie ein Kontakt).
         self.allowed_senders = _list("ALLOWED_SENDERS")
@@ -106,6 +121,11 @@ class Settings:
         # Recherche
         self.fetch_user_agent = _env("FETCH_USER_AGENT", DEFAULT_USER_AGENT)
         self.fetch_timeout = max(5, _int("FETCH_TIMEOUT", 15))
+
+    @property
+    def ai_language(self) -> str:
+        """Sprache für Zusammenfassungen und Beschreibungen der KI."""
+        return self.ai_language_setting or i18n.tr("Deutsch", "English")
 
     @property
     def ai_enabled(self) -> bool:

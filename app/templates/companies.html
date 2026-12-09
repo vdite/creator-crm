@@ -1,26 +1,26 @@
 {% extends "base.html" %}
 {% from "_macros.html" import status_badge %}
-{% block title %}Firmen{% endblock %}
+{% block title %}{{ tr('Firmen', 'Companies') }}{% endblock %}
 {% block content %}
 <div class="bar">
-  <h1>Firmen <span class="muted count">{{ companies|length }}</span></h1>
+  <h1>{{ tr('Firmen', 'Companies') }} <span class="muted count">{{ companies|length }}</span></h1>
 </div>
 
 <form class="search" method="get" action="/companies">
-  <input type="search" name="q" value="{{ q }}" placeholder="Name, Domain, Ort …" aria-label="Firmen durchsuchen">
-  <button>Suchen</button>
-  {% if q %}<a href="/companies" class="small">zurücksetzen</a>{% endif %}
+  <input type="search" name="q" value="{{ q }}" placeholder="{{ tr('Name, Domain, Ort …', 'Name, domain, city …') }}" aria-label="{{ tr('Firmen durchsuchen', 'Search companies') }}">
+  <button>{{ tr('Suchen', 'Search') }}</button>
+  {% if q %}<a href="/companies" class="small">{{ tr('zurücksetzen', 'reset') }}</a>{% endif %}
 </form>
 
 {% if companies %}
 <div class="card table-wrap flush">
   <table>
-    <thead><tr><th>Firma</th><th>Ort</th><th>Website</th><th class="num">Kontakte</th><th>Recherche</th></tr></thead>
+    <thead><tr><th>{{ tr('Firma', 'Company') }}</th><th>{{ tr('Ort', 'City') }}</th><th>Website</th><th class="num">{{ tr('Kontakte', 'Contacts') }}</th><th>{{ tr('Recherche', 'Research') }}</th></tr></thead>
     <tbody>
     {% for co in companies %}
       <tr>
         <td>
-          <a class="strong" href="/companies/{{ co.id }}">{{ co.name or co.legal_name or co.domain or 'Ohne Namen' }}</a>
+          <a class="strong" href="/companies/{{ co.id }}">{{ co.name or co.legal_name or co.domain or tr('Ohne Namen', 'No name') }}</a>
           {% if co.legal_name and co.legal_name != co.name %}<div class="muted small">{{ co.legal_name }}</div>{% endif %}
         </td>
         <td>{{ co.city }}</td>
@@ -33,18 +33,18 @@
   </table>
 </div>
 {% elif q %}
-<div class="card empty">Keine Treffer.</div>
+<div class="card empty">{{ tr('Keine Treffer.', 'No results.') }}</div>
 {% else %}
-<div class="card empty">Noch keine Firmen. Sie entstehen automatisch, sobald ein Kontakt eine Firmenadresse hat.</div>
+<div class="card empty">{{ tr('Noch keine Firmen. Sie entstehen automatisch, sobald ein Kontakt eine Firmenadresse hat.', 'No companies yet. They are created automatically as soon as a contact has a company email address.') }}</div>
 {% endif %}
 
 <details class="card">
-  <summary>Firma von Hand anlegen</summary>
+  <summary>{{ tr('Firma von Hand anlegen', 'Add a company manually') }}</summary>
   <form class="inline" method="post" action="/companies/new">
     <input type="hidden" name="csrf_token" value="{{ csrf }}">
     <label>Name<input name="name" autocomplete="off"></label>
-    <label>Website<input name="website" placeholder="z. B. marke.de" autocomplete="off"></label>
-    <button>Anlegen &amp; recherchieren</button>
+    <label>Website<input name="website" placeholder="{{ tr('z. B. marke.de', 'e.g. brand.com') }}" autocomplete="off"></label>
+    <button>{{ tr('Anlegen & recherchieren', 'Add & research') }}</button>
   </form>
 </details>
 {% endblock %}

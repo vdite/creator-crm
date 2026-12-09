@@ -6,10 +6,13 @@ from zoneinfo import ZoneInfo
 
 from . import crm, db, enrich, llm, mailauth, mailparse
 from .config import settings
+from .i18n import tr
 
 log = logging.getLogger("crm.ingest")
 
 MAX_BODY = 30000
+TAG_EXAMPLES_DE = "Produkttest, Event, Affiliate, Ambassador, Sponsoring, Agentur, Rechnung"
+TAG_EXAMPLES_EN = "Product test, Event, Affiliate, Ambassador, Sponsorship, Agency, Invoice"
 
 EMAIL_FIELDS = (
     "contact_name", "contact_email", "contact_phone", "contact_position",
@@ -54,8 +57,9 @@ def process_raw(raw: bytes, source: str, trusted: bool = False) -> Result:
         pm = mailparse.parse_bytes(raw, settings.is_own, _tz(), trusted=trusted)
     except Exception as exc:  # noqa: BLE001
         log.exception("Mail nicht lesbar")
-        db.log_inbound(source, "", "", "", "error", f"Mail nicht lesbar: {exc.__class__.__name__}")
-        return Result("error", "Mail nicht lesbar")
+        unreadable = tr("Mail nicht lesbar", "Email not readable")
+        db.log_inbound(source, "", "", "", "error", f"{unreadable}: {exc.__class__.__name__}")
+        return Result("error", unreadable)
     return process_parsed(pm, source, trusted)
 
 
@@ -64,7 +68,7 @@ def process_text(text: str, source: str = "text") -> Result:
         pm = mailparse.parse_text(text, settings.is_own, _tz())
     except Exception as exc:  # noqa: BLE001
         log.exception("Text nicht lesbar")
-        return Result("error", f"Text nicht lesbar: {exc.__class__.__name__}")
+        return Result("error", tr("Text nicht lesbar", "Text not readable") + f": {exc.__class__.__name__}")
     return process_parsed(pm, source, trusted=True)
 
 
@@ -76,28 +80,33 @@ def _log(pm: mailparse.ParsedMail, source: str, status: str, detail: str,
 
 def process_parsed(pm: mailparse.ParsedMail, source: str, trusted: bool) -> Result:
     if pm.message_id and db.inbound_seen(pm.message_id):
-        return Result("duplicate", "Diese Mail wurde bereits übernommen")
+        return Result("duplicate", tr("Diese Mail wurde bereits übernommen", "This email was already imported"))
     auth_note = ""
     if not trusted:
         if not settings.allowed_senders:
-            return _log(pm, source, "rejected", "ALLOWED_SENDERS ist leer – Mails werden nicht angenommen")
+            return _log(pm, source, "rejected", tr("ALLOWED_SENDERS ist leer – Mails werden nicht angenommen",
+                                                   "ALLOWED_SENDERS is empty – emails are not accepted"))
         if not settings.sender_allowed(pm.sender.email):
-            return _log(pm, source, "rejected",
-                        f"Absender {pm.sender.email or '(leer)'} steht nicht in ALLOWED_SENDERS")
+            sender = pm.sender.email or tr("(leer)", "(empty)")
+            return _log(pm, source, "rejected", tr(f"Absender {sender} steht nicht in ALLOWED_SENDERS",
+                                                   f"Sender {sender} is not in ALLOWED_SENDERS"))
         verdict = mailauth.evaluate(pm.auth_results, pm.sender.email, settings.mail_auth_server)
         if settings.mail_auth_server:
             if not (verdict and verdict.verified):
-                reason = verdict.label() if verdict else "kein Prüfvermerk des Mailservers"
-                return _log(pm, source, "rejected",
-                            f"Absender {pm.sender.email} nicht bestätigt ({reason}) – vermutlich gefälscht")
-            auth_note = "Absender bestätigt"
+                reason = verdict.label() if verdict else tr("kein Prüfvermerk des Mailservers",
+                                                            "no verification header from the mail server")
+                return _log(pm, source, "rejected", tr(
+                    f"Absender {pm.sender.email} nicht bestätigt ({reason}) – vermutlich gefälscht",
+                    f"Sender {pm.sender.email} not verified ({reason}) – probably forged"))
+            auth_note = tr("Absender bestätigt", "Sender verified")
         elif verdict:
-            auth_note = f"Prüfvermerk: {verdict.label()} (MAIL_AUTH_SERVER nicht gesetzt)"
+            auth_note = tr(f"Prüfvermerk: {verdict.label()} (MAIL_AUTH_SERVER nicht gesetzt)",
+                           f"Verification: {verdict.label()} (MAIL_AUTH_SERVER not set)")
     try:
         return _store(pm, source, auth_note)
     except Exception as exc:  # noqa: BLE001
         log.exception("Mail konnte nicht übernommen werden")
-        return _log(pm, source, "error", f"Interner Fehler: {exc.__class__.__name__}")
+        return _log(pm, source, "error", tr("Interner Fehler", "Internal error") + f": {exc.__class__.__name__}")
 
 
 def _store(pm: mailparse.ParsedMail, source: str, auth_note: str = "") -> Result:
@@ -107,10 +116,11 @@ def _store(pm: mailparse.ParsedMail, source: str, auth_note: str = "") -> Result
         try:
             ai = extract_with_ai(pm)
         except llm.LLMError as exc:
-            notes.append(f"KI-Auswertung fehlgeschlagen: {exc}")
+            notes.append(tr("KI-Auswertung fehlgeschlagen", "AI analysis failed") + f": {exc}")
     person = merge_person(pm, ai)
     if not person["email"] and not person["name"]:
-        return _log(pm, source, "error", "Kein Kontakt in der Mail erkennbar " + " ".join(notes))
+        return _log(pm, source, "error", tr("Kein Kontakt in der Mail erkennbar", "No contact found in the email")
+                    + " " + " ".join(notes))
     company_id = crm.find_or_create_company(
         email=person["email"], name=person["company_name"], website=person["website"], auto=True,
     )
@@ -126,17 +136,17 @@ def _store(pm: mailparse.ParsedMail, source: str, auth_note: str = "") -> Result
     summary = (ai.get("summary") or "").strip() if isinstance(ai.get("summary"), str) else ""
     summary = summary or fallback_summary(pm.content)
     if pm.note:
-        summary = f"{summary}\n\nDeine Notiz: {pm.note[:1000]}".strip()
+        summary = f"{summary}\n\n{tr('Deine Notiz', 'Your note')}: {pm.note[:1000]}".strip()
     db.add_activity(
         contact_id, "email",
-        subject=pm.orig_subject or "(ohne Betreff)",
+        subject=pm.orig_subject or tr("(ohne Betreff)", "(no subject)"),
         summary=summary,
         body=pm.content[:MAX_BODY],
         occurred_at=db.to_utc_text(pm.orig_date or pm.date),
         message_id=pm.orig_message_id or pm.message_id or None,
     )
     label = person["name"] or person["email"]
-    detail = f"{'Neuer Kontakt' if created else 'Kontakt ergänzt'}: {label}"
+    detail = (tr("Neuer Kontakt", "New contact") if created else tr("Kontakt ergänzt", "Contact updated")) + f": {label}"
     if notes:
         detail += " · " + " · ".join(notes)
     return _log(pm, source, "ok", detail, contact_id)
@@ -153,8 +163,8 @@ def extract_with_ai(pm: mailparse.ParsedMail) -> dict:
         "zusammen. Name, Telefon, Position, Firma, Website und Firmenadresse am besten aus der Signatur lesen. "
         "Nichts erfinden: fehlende Angaben sind leere Strings. "
         f"summary auf {settings.ai_language}: 1–3 konkrete Sätze (Anliegen, Plattform/Format, Budget, Fristen, "
-        "nächster Schritt – soweit genannt). tags: 1–3 kurze Schlagworte zur Art der Anfrage, z. B. "
-        "Produkttest, Event, Affiliate, Ambassador, Sponsoring, Agentur, Rechnung. Einen vorhandenen Tag nur "
+        f"nächster Schritt – soweit genannt). tags auf {settings.ai_language}: 1–3 kurze Schlagworte zur Art "
+        f"der Anfrage, z. B. {tr(TAG_EXAMPLES_DE, TAG_EXAMPLES_EN)}. Einen vorhandenen Tag nur "
         "nehmen, wenn er wirklich zutrifft (dann in dessen Schreibweise), sonst einen neuen, treffenden. "
         "Antworte ausschließlich mit einem JSON-Objekt mit den Feldern: " + ", ".join(EMAIL_FIELDS) + "."
     )

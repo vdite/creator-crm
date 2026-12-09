@@ -1,3 +1,5 @@
+<img src="assets/icon.png" alt="" width="96" align="right">
+
 # Creator CRM
 
 **English** · [Deutsch](README.de.md)
@@ -6,7 +8,7 @@ A lean, self-hosted CRM for small content creators. It collects contacts. You si
 
 Deliberately small: no pipelines, no deals, no multi-user setup. Just contacts, history and company details.
 
-> **Note:** The web interface is in German. AI summaries can be written in any language (`AI_LANGUAGE=English`). The company research is built around the *Impressum*, the legal notice that websites in Germany, Austria and Switzerland must publish. It also finds "Imprint" and "Legal Notice" pages and falls back to web search.
+The web interface is available in English and German (`LANGUAGE=en` or `de`). AI summaries follow that language, or any other you set with `AI_LANGUAGE`. The company research is built around the *Impressum*, the legal notice that websites in Germany, Austria and Switzerland must publish. It also finds "Imprint" and "Legal Notice" pages and falls back to web search.
 
 - **Contacts & companies**: name, email, phone, position, tags, notes. Companies are matched automatically by email domain (except for Gmail, GMX & co.).
 - **Forward an email → contact**: detects forwards from Gmail, Apple Mail, Outlook and Thunderbird (inline or as an attachment), BCC when replying, uploaded `.eml` files and pasted text. The email is added to the contact's history with an AI summary. Hashtags in your forwarding note become tags.
@@ -21,19 +23,19 @@ Deliberately small: no pipelines, no deals, no multi-user setup. Just contacts, 
 
 ![Import: forward an email, upload an .eml file or paste text](docs/screenshots/import.jpg)
 
-*The data in the screenshots is made up.*
+*The screenshots show the German interface. The data in them is made up.*
 
 ## Quick start
 
 ```bash
 cp .env.example .env
-# edit .env: at least BASIC_AUTH_*, OPENROUTER_API_KEY for AI, IMAP_* + ALLOWED_SENDERS for email
+# edit .env: LANGUAGE, at least BASIC_AUTH_*, OPENROUTER_API_KEY for AI, IMAP_* + ALLOWED_SENDERS for email
 docker compose up -d --build
 ```
 
 The app then runs at <http://localhost:8090>. The **Status** page shows whether AI and mailbox work, what came in and what the AI cost over the last 30 days.
 
-By default, Compose binds the port to `127.0.0.1` only. For access from your LAN, change the port line to `8090:8000` and be sure to set `BASIC_AUTH_*`. For home servers there is a ready-made [Portainer stack](#installing-on-a-home-server-portainer).
+By default, Compose binds the port to `127.0.0.1` only. For access from your LAN, change the port line to `8090:8000` and be sure to set `BASIC_AUTH_*`. For home servers there are ready-made files for [ZimaOS/CasaOS and Portainer](#installing-on-a-home-server).
 
 ## Getting emails into the CRM
 
@@ -42,7 +44,7 @@ By default, Compose binds the port to `127.0.0.1` only. For access from your LAN
 1. Create a mailbox just for the CRM, e.g. `crm@yourdomain.com`. Pick an address nobody can guess, because senders can be forged.
 2. Enter the credentials as `IMAP_HOST`, `IMAP_USER`, `IMAP_PASSWORD` (port 993/SSL is the default).
 3. Put the addresses you forward from into `ALLOWED_SENDERS`, e.g. `me@gmail.com,@mycompany.com`. **If the list is empty, nothing is accepted.**
-4. Forward an email. The contact shows up within `IMAP_POLL_SECONDS` (2 minutes by default). **Status → Jetzt abrufen** (fetch now) does it immediately.
+4. Forward an email. The contact shows up within `IMAP_POLL_SECONDS` (2 minutes by default). **Status → Fetch now** does it immediately.
 
 ![Status page: polling a catch-all mailbox, every email accepted with a verified sender](docs/screenshots/status.png)
 
@@ -78,7 +80,7 @@ MAIL_AUTH_SERVER=yourprovider.com
 
 Only the topmost header is trusted, and only if it comes from this server. Headers a forger writes into the email themselves don't count.
 
-**Finding the value:** The easiest way is to run the CRM without this setting first and forward an email. **Status → Eingang** (incoming) then shows something like "Prüfvermerk: dmarc=pass laut mx.yourprovider.com". That is the server, and you can see right away whether your forwards get confirmed. Alternatively, open the source of a received email in your mail app and look for the topmost `Authentication-Results:` line. The server is the part before the first semicolon.
+**Finding the value:** The easiest way is to run the CRM without this setting first and forward an email. **Status → Incoming** then shows something like "Verification: dmarc=pass according to mx.yourprovider.com". That is the server, and you can see right away whether your forwards get confirmed. Alternatively, open the source of a received email in your mail app and look for the topmost `Authentication-Results:` line. The server is the part before the first semicolon.
 
 | Provider | Server in the header | Value |
 |---|---|---|
@@ -115,7 +117,7 @@ The app must be reachable from the internet for this (reverse proxy with HTTPS).
 
 ## AI (OpenRouter)
 
-Create an API key at <https://openrouter.ai/settings/keys>, ideally with a spending limit, and enter it as `OPENROUTER_API_KEY`. The default model is `anthropic/claude-haiku-5.5` (`OPENROUTER_MODEL`). It's cheap and more than good enough for extraction. Any other model from <https://openrouter.ai/models> works too. The AI writes summaries and descriptions in German by default. Set `AI_LANGUAGE=English` to change that.
+Create an API key at <https://openrouter.ai/settings/keys>, ideally with a spending limit, and enter it as `OPENROUTER_API_KEY`. The default model is `anthropic/claude-haiku-5.5` (`OPENROUTER_MODEL`). It's cheap and more than good enough for extraction. Any other model from <https://openrouter.ai/models> works too. The AI writes summaries, tags and descriptions in the interface language, or in the language set with `AI_LANGUAGE`.
 
 What the AI is used for:
 
@@ -137,7 +139,7 @@ What the AI is used for:
 2. Load the home page, look for the Impressum link (Impressum > Imprint > Legal Notice …, otherwise common paths like `/impressum`).
 3. The AI reads the Impressum and home page and fills empty fields or replaces earlier AI values.
 4. No Impressum found or no website known → web search (if enabled).
-5. On temporary errors (OpenRouter overloaded or similar), up to three attempts with a pause in between. **Neu recherchieren** (research again) starts over at any time.
+5. On temporary errors (OpenRouter overloaded or similar), up to three attempts with a pause in between. **Research again** starts over at any time.
 
 Requests only go to public addresses (standard ports, every redirect is checked). So a crafted email can't make the server probe devices on your internal network.
 
@@ -147,6 +149,7 @@ Locally in `.env` (template: `.env.example`), on a server as stack environment v
 
 | Variable | Default | Purpose |
 |---|---|---|
+| `LANGUAGE` | `en` (existing installations: `de`) | language of the web interface and messages: `en` or `de` |
 | `BASE_URL` | – | URL you open the app at (origin check behind proxies) |
 | `BASIC_AUTH_USER`, `BASIC_AUTH_PASSWORD` | – | login for the web interface, always set it on a LAN |
 | `TZ` | `Europe/Berlin` | time zone for display |
@@ -154,7 +157,7 @@ Locally in `.env` (template: `.env.example`), on a server as stack environment v
 | `OPENROUTER_MODEL` | `anthropic/claude-haiku-5.5` | model for all AI steps |
 | `AI_WEB_SEARCH` | `true` | web search when no website/Impressum is found |
 | `AI_DATA_COLLECTION` | `deny` | only providers that don't store inputs or train on them |
-| `AI_LANGUAGE` | `Deutsch` | language for summaries, e.g. `English` |
+| `AI_LANGUAGE` | same as `LANGUAGE` | language for summaries, e.g. `English` or `Deutsch` |
 | `IMAP_HOST`, `IMAP_PORT`, `IMAP_SECURITY` | –, `993`, `ssl` | mail server (`ssl`, `starttls` or `none`) |
 | `IMAP_USER`, `IMAP_PASSWORD` | – | mailbox login |
 | `IMAP_FOLDER` | `INBOX` | folder that is polled |
@@ -168,21 +171,25 @@ Locally in `.env` (template: `.env.example`), on a server as stack environment v
 
 Only in the Portainer stack: `APP_PORT` (`8090`), `DATA_DIR` (`/DATA/AppData/creator-crm`) and `CREATOR_CRM_IMAGE` (`ghcr.io/vdite/creator-crm:latest`).
 
-## Installing on a home server (Portainer)
+## Installing on a home server
 
-Every push to `main` builds a ready-made image for amd64 and arm64: `ghcr.io/vdite/creator-crm:latest`. It runs on ZimaOS, CasaOS, Synology, Unraid and anything else with Portainer.
+Every push to `main` builds a ready-made image for amd64 and arm64: `ghcr.io/vdite/creator-crm:latest`.
 
-**First installation**
+### ZimaOS / CasaOS
 
-1. Portainer → *Stacks* → *Add stack* → paste the contents of [`deploy/portainer-stack.yml`](deploy/portainer-stack.yml) into the web editor.
-2. Below it, under *Environment variables* → *Advanced mode*, enter the settings as `NAME=value` lines without indentation (template: `.env.example`).
+1. Download [`zimaos.docker-compose.yml`](zimaos.docker-compose.yml) and change `BASIC_AUTH_PASSWORD` (no `$` character). Optionally fill in `LANGUAGE` (`en`/`de`), `OPENROUTER_API_KEY`, the `IMAP_*` settings and `ALLOWED_SENDERS`, or do that later in the app settings of ZimaOS.
+2. App Store → *Custom App* → **Import** → select the file → install.
+3. Open `http://<zimaos>:8090`, user `admin`.
+
+The file takes the quirks of the ZimaOS import into account: fixed values instead of `${VARIABLES}` and one shared network for all services. Data is stored in `/DATA/AppData/creator-crm`.
+
+### Portainer
+
+1. *Stacks* → *Add stack* → name `creator-crm` → paste the contents of [`portainer-stack.yml`](portainer-stack.yml) into the web editor.
+2. Below it, under *Environment variables* → *Advanced mode*, paste the contents of [`portainer.env.example`](portainer.env.example) and adjust it (`NAME=value` lines, no indentation). At least change `BASIC_AUTH_PASSWORD`. The filled-in version contains your passwords, so keep it out of Git.
 3. *Deploy the stack*. The app then runs at `http://<server-ip>:8090`.
 
-**Updating**
-
-1. *Update the stack* with **Re-pull image**.
-2. If a new setting was added, also replace the YAML with the current `deploy/portainer-stack.yml`. Otherwise the variable won't reach the container, even if it's entered below.
-3. Check the version in the top right of the **Status** page (it's in `app/__init__.py`).
+**Updating:** *Update the stack* with **Re-pull image**. If a new setting was added, also replace the YAML with the current `portainer-stack.yml`. Otherwise the variable won't reach the container, even if it's entered below. The running version is shown in the top right of the **Status** page.
 
 The data lives in `/DATA/AppData/creator-crm/crm.db` (`DATA_DIR`). To back up, just copy this file, ideally with the container stopped.
 

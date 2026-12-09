@@ -1,23 +1,20 @@
-# Creator CRM – Portainer-Stack für den Homeserver (ZimaOS, CasaOS, Synology, Unraid …)
+# Creator CRM – Portainer stack (ZimaOS, CasaOS, Synology, Unraid …)
 #
 # Installation:
-#   1. Stacks → Add stack → Name "creator-crm" → Web editor: diese Datei einfügen
-#   2. Environment variables → Advanced mode: Einstellungen als NAME=Wert-Zeilen (Vorlage: .env.example)
-#   3. Deploy the stack → http://<server-ip>:8090
+#   1. Stacks → Add stack → name "creator-crm" → Web editor: paste this file
+#   2. Environment variables → Advanced mode: paste the content of portainer.env.example and adjust it
+#      (at least BASIC_AUTH_PASSWORD – Creator CRM refuses to start with the placeholder)
+#   3. Deploy the stack → http://<server>:8090 (user/password from BASIC_AUTH_USER/BASIC_AUTH_PASSWORD)
 #
-# Update: "Update the stack" mit "Re-pull image". Kommt eine neue Einstellung dazu, auch diese
-# Datei neu einfügen – sonst kommt die Variable nicht im Container an.
-# Daten: ${DATA_DIR}/crm.db (Standard /DATA/AppData/creator-crm) – zum Sichern diese Datei kopieren.
+# The image comes from ghcr.io/vdite/creator-crm. Self-built image (e.g. via Portainer import):
+# set CREATOR_CRM_IMAGE=creator-crm:local.
 #
-# Variablen (Bedeutung siehe .env.example). Für den LAN-Betrieb BASIC_AUTH_* setzen.
-#   BASIC_AUTH_USER, BASIC_AUTH_PASSWORD, OPENROUTER_API_KEY, OPENROUTER_MODEL, AI_WEB_SEARCH,
-#   AI_DATA_COLLECTION, AI_LANGUAGE, IMAP_HOST, IMAP_PORT, IMAP_SECURITY, IMAP_USER, IMAP_PASSWORD,
-#   IMAP_FOLDER, IMAP_MOVE_TO, IMAP_POLL_SECONDS, IMAP_RECIPIENT, ALLOWED_SENDERS, OWN_ADDRESSES,
-#   MAIL_AUTH_SERVER, INBOUND_TOKEN, BASE_URL, TZ,
-#   APP_PORT (8090), DATA_DIR (/DATA/AppData/creator-crm),
-#   CREATOR_CRM_IMAGE (ghcr.io/vdite/creator-crm:latest – für ein selbst gebautes Image z. B. creator-crm:local)
+# Update: "Update the stack" with "Re-pull image". If a new setting was added, also paste the current
+# version of this file – otherwise the variable does not reach the container.
+# Data: ${DATA_DIR} (default /DATA/AppData/creator-crm). For backups, crm.db is enough.
 
 services:
+  # The data folder would otherwise belong to root – Creator CRM runs as user 1000
   init-perms:
     image: alpine:3.20
     command: chown -R 1000:1000 /data
@@ -38,6 +35,7 @@ services:
       - ${DATA_DIR:-/DATA/AppData/creator-crm}:/data
     environment:
       TZ: ${TZ:-Europe/Berlin}
+      LANGUAGE: ${LANGUAGE:-}
       BASE_URL: ${BASE_URL:-}
       BASIC_AUTH_USER: ${BASIC_AUTH_USER:-}
       BASIC_AUTH_PASSWORD: ${BASIC_AUTH_PASSWORD:-}
@@ -46,7 +44,7 @@ services:
       OPENROUTER_MODEL: ${OPENROUTER_MODEL:-anthropic/claude-haiku-5.5}
       AI_WEB_SEARCH: ${AI_WEB_SEARCH:-true}
       AI_DATA_COLLECTION: ${AI_DATA_COLLECTION:-deny}
-      AI_LANGUAGE: ${AI_LANGUAGE:-Deutsch}
+      AI_LANGUAGE: ${AI_LANGUAGE:-}
 
       IMAP_HOST: ${IMAP_HOST:-}
       IMAP_PORT: ${IMAP_PORT:-993}

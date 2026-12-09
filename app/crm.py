@@ -1,5 +1,6 @@
 """Kontakte und Firmen zusammenführen."""
 from . import db, enrich
+from .i18n import tr
 
 CONTACT_FORM_FIELDS = ("name", "email", "phone", "position", "tags", "notes")
 COMPANY_FORM_FIELDS = (
@@ -135,5 +136,5 @@ def billing_block(company) -> str:
     if company["country"] and company["country"].lower() not in ("deutschland", "germany", "de"):
         lines.append(company["country"])
     if company["vat_id"]:
-        lines.append(f"USt-IdNr.: {company['vat_id']}")
+        lines.append(tr("USt-IdNr.", "VAT ID") + f": {company['vat_id']}")
     return "\n".join(line for line in lines if line)

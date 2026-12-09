@@ -1,0 +1,158 @@
+# Creator CRM for ZimaOS / CasaOS
+#
+# Installation: App Store → "Custom App" → Import → this file.
+# Change BASIC_AUTH_PASSWORD BEFORE importing – Creator CRM refuses to start with the placeholder.
+# Then: http://<zimaos>:8090 (user admin). The Status page shows whether AI and mailbox work.
+#
+# Notes on this file:
+#   - Fixed values instead of ${VARIABLES}: ZimaOS substitutes "$" twice on import,
+#     so don't use "$" in passwords here either.
+#   - All services in ONE network: ZimaOS keeps only the first network per service.
+# All settings are explained in the README (section "All settings").
+
+name: creator-crm
+
+services:
+  # The data folder would otherwise belong to root – Creator CRM runs as user 1000
+  init-perms:
+    image: alpine:3.20
+    container_name: creator-crm-init-perms
+    command: chown -R 1000:1000 /data
+    restart: "no"
+    volumes:
+      - type: bind
+        source: /DATA/AppData/creator-crm
+        target: /data
+    networks:
+      - creator-crm
+
+  creator-crm:
+    image: ghcr.io/vdite/creator-crm:latest
+    container_name: creator-crm
+    restart: unless-stopped
+    depends_on:
+      init-perms:
+        condition: service_completed_successfully
+    ports:
+      - target: 8000
+        published: "8090"
+        protocol: tcp
+    volumes:
+      - type: bind
+        source: /DATA/AppData/creator-crm
+        target: /data
+    networks:
+      - creator-crm
+    environment:
+      TZ: Europe/Berlin
+      LANGUAGE: en
+      BASIC_AUTH_USER: admin
+      BASIC_AUTH_PASSWORD: CHANGE-ME
+      BASE_URL: ""
+      OPENROUTER_API_KEY: ""
+      OPENROUTER_MODEL: anthropic/claude-haiku-5.5
+      AI_WEB_SEARCH: "true"
+      AI_DATA_COLLECTION: deny
+      AI_LANGUAGE: ""
+      IMAP_HOST: ""
+      IMAP_PORT: "993"
+      IMAP_SECURITY: ssl
+      IMAP_USER: ""
+      IMAP_PASSWORD: ""
+      IMAP_FOLDER: INBOX
+      IMAP_MOVE_TO: ""
+      IMAP_POLL_SECONDS: "120"
+      IMAP_RECIPIENT: ""
+      ALLOWED_SENDERS: ""
+      OWN_ADDRESSES: ""
+      MAIL_AUTH_SERVER: ""
+      INBOUND_TOKEN: ""
+    x-casaos:
+      envs:
+        - container: LANGUAGE
+          description:
+            en_us: "Language of the web interface and messages: en or de"
+            de_de: "Sprache der Weboberfläche und der Meldungen: en oder de"
+        - container: BASIC_AUTH_PASSWORD
+          description:
+            en_us: Password for the web interface (user admin) – must be changed, no "$" character
+            de_de: Passwort für die Weboberfläche (Benutzer admin) – unbedingt ändern, kein „$“-Zeichen
+        - container: OPENROUTER_API_KEY
+          description:
+            en_us: "OpenRouter API key for AI summaries and company research (openrouter.ai/settings/keys); empty = no AI"
+            de_de: "OpenRouter-API-Key für KI-Zusammenfassungen und Firmenrecherche (openrouter.ai/settings/keys); leer = ohne KI"
+        - container: OPENROUTER_MODEL
+          description:
+            en_us: AI model on OpenRouter
+            de_de: KI-Modell bei OpenRouter
+        - container: AI_LANGUAGE
+          description:
+            en_us: "Language of AI summaries, e.g. English or Deutsch; empty = same as LANGUAGE"
+            de_de: "Sprache der KI-Zusammenfassungen, z. B. Deutsch oder English; leer = wie LANGUAGE"
+        - container: IMAP_HOST
+          description:
+            en_us: "Mail server of the CRM mailbox, e.g. imap.yourprovider.com; empty = no mailbox"
+            de_de: "Mailserver des CRM-Postfachs, z. B. imap.deinprovider.de; leer = kein Postfach"
+        - container: IMAP_USER
+          description:
+            en_us: Login of the CRM mailbox
+            de_de: Login des CRM-Postfachs
+        - container: IMAP_PASSWORD
+          description:
+            en_us: Password of the CRM mailbox (no "$" character)
+            de_de: Passwort des CRM-Postfachs (kein „$“-Zeichen)
+        - container: IMAP_MOVE_TO
+          description:
+            en_us: "Move processed emails to this folder, e.g. CRM; empty = only mark as read"
+            de_de: "Verarbeitete Mails in diesen Ordner verschieben, z. B. CRM; leer = nur als gelesen markieren"
+        - container: IMAP_RECIPIENT
+          description:
+            en_us: "Catch-all mailbox: only process emails sent to this address – then always set it"
+            de_de: "Sammelpostfach (Catch-all): nur Mails an diese Adresse verarbeiten – dann unbedingt setzen"
+        - container: ALLOWED_SENDERS
+          description:
+            en_us: "Your own addresses you forward from, comma-separated; @yourdomain.com allows the whole domain. Empty = nothing is accepted"
+            de_de: "Deine eigenen Adressen, von denen du weiterleitest, kommagetrennt; @deinedomain.de erlaubt die ganze Domain. Leer = nichts wird angenommen"
+        - container: MAIL_AUTH_SERVER
+          description:
+            en_us: "Reject forged senders: server from the Authentication-Results header, e.g. mx.google.com (see README)"
+            de_de: "Gefälschte Absender abweisen: Server aus dem Kopf Authentication-Results, z. B. mx.google.com (siehe README)"
+        - container: INBOUND_TOKEN
+          description:
+            en_us: Optional token for the webhook /api/inbound (instead of IMAP)
+            de_de: Optionales Token für den Webhook /api/inbound (statt IMAP)
+      ports:
+        - container: "8000"
+          description:
+            en_us: Web UI
+            de_de: Weboberfläche
+      volumes:
+        - container: /data
+          description:
+            en_us: Database (crm.db) – copy this file for backups
+            de_de: Datenbank (crm.db) – für ein Backup diese Datei kopieren
+
+networks:
+  creator-crm:
+
+x-casaos:
+  architectures:
+    - amd64
+    - arm64
+  main: creator-crm
+  author: self
+  developer: self
+  category: Utilities
+  title:
+    en_us: Creator CRM
+  tagline:
+    en_us: Lean CRM for content creators – forward an email, get the contact
+    de_de: Schlankes CRM für Content Creator – Mail weiterleiten, Kontakt da
+  description:
+    en_us: Collects contacts from forwarded emails (IMAP, upload or webhook), adds the email with an AI summary to the contact's history and lets an AI (OpenRouter) look up the company's website, Impressum and billing address in the background. One container, one SQLite file.
+    de_de: Sammelt Kontakte aus weitergeleiteten Mails (IMAP, Upload oder Webhook), hängt die Mail mit KI-Zusammenfassung an den Verlauf und lässt eine KI (OpenRouter) im Hintergrund Website, Impressum und Rechnungsadresse der Firma suchen. Ein Container, eine SQLite-Datei.
+  scheme: http
+  hostname: ""
+  port_map: "8090"
+  index: /
+  icon: https://raw.githubusercontent.com/vdite/creator-crm/main/assets/icon.png

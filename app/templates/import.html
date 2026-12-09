@@ -1,40 +1,48 @@
 {% extends "base.html" %}
 {% block title %}Import{% endblock %}
 {% block content %}
-<h1>Kontakte aus Mails übernehmen</h1>
+<h1>{{ tr('Kontakte aus Mails übernehmen', 'Import contacts from emails') }}</h1>
 
 <div class="card">
-  <h2>1. Mail weiterleiten</h2>
+  <h2>{{ tr('1. Mail weiterleiten', '1. Forward an email') }}</h2>
   {% if imap_enabled %}
-    <p>Leite eine Mail an <code>{{ imap_user }}</code> weiter – oder setz die Adresse beim Antworten in <strong>BCC</strong>. Das CRM holt das Postfach regelmäßig ab, legt den Kontakt an und hängt die Mail mit KI-Zusammenfassung an den Verlauf.</p>
-    {% if allowed %}
-      <p class="small muted">Angenommen werden nur Mails von: {{ allowed|join(', ') }}</p>
+    {% if lang() == 'en' %}
+    <p>Forward an email to <code>{{ imap_user }}</code>, or put the address in <strong>BCC</strong> when replying. The CRM checks the mailbox regularly, creates the contact and adds the email with an AI summary to the history.</p>
     {% else %}
-      <p class="flash error">ALLOWED_SENDERS ist leer – aus Sicherheitsgründen wird gerade keine Mail angenommen. Trag dort deine eigene(n) Adresse(n) ein.</p>
+    <p>Leite eine Mail an <code>{{ imap_user }}</code> weiter – oder setz die Adresse beim Antworten in <strong>BCC</strong>. Das CRM holt das Postfach regelmäßig ab, legt den Kontakt an und hängt die Mail mit KI-Zusammenfassung an den Verlauf.</p>
     {% endif %}
-    <p class="small muted">Tipp: Hashtags in deiner Weiterleitungs-Notiz (z. B. <code>#Kooperation</code>) werden zu Tags.</p>
+    {% if allowed %}
+      <p class="small muted">{{ tr('Angenommen werden nur Mails von', 'Only emails from these senders are accepted') }}: {{ allowed|join(', ') }}</p>
+    {% else %}
+      <p class="flash error">{{ tr('ALLOWED_SENDERS ist leer – aus Sicherheitsgründen wird gerade keine Mail angenommen. Trag dort deine eigene(n) Adresse(n) ein.', 'ALLOWED_SENDERS is empty – for security reasons, no email is accepted right now. Enter your own address(es) there.') }}</p>
+    {% endif %}
+    <p class="small muted">{{ tr('Tipp: Hashtags in deiner Weiterleitungs-Notiz (z. B.', 'Tip: hashtags in your forwarding note (e.g.') }} <code>#{{ tr('Kooperation', 'Collab') }}</code>) {{ tr('werden zu Tags.', 'become tags.') }}</p>
   {% else %}
+    {% if lang() == 'en' %}
+    <p class="muted">Not set up yet. Create a separate mailbox (e.g. <code>crm@yourdomain.com</code>) and enter its credentials as <code>IMAP_*</code> in the configuration{% if inbound %}, or use the configured webhook <code>/api/inbound</code>{% endif %}. See the README for details.</p>
+    {% else %}
     <p class="muted">Noch nicht eingerichtet. Leg ein eigenes Postfach an (z. B. <code>crm@deinedomain.de</code>) und trag die Zugangsdaten als <code>IMAP_*</code> in die Konfiguration ein{% if inbound %} – oder nutze den eingerichteten Webhook <code>/api/inbound</code>{% endif %}. Details stehen im README.</p>
+    {% endif %}
   {% endif %}
 </div>
 
 <div class="card">
-  <h2>2. Mail-Datei hochladen</h2>
-  <p class="small muted">.eml-Dateien – z. B. aus Apple Mail oder Outlook auf den Schreibtisch ziehen und hier auswählen. Funktioniert mit der Original-Mail wie mit einer Weiterleitung.</p>
+  <h2>{{ tr('2. Mail-Datei hochladen', '2. Upload an email file') }}</h2>
+  <p class="small muted">{{ tr('.eml-Dateien – z. B. aus Apple Mail oder Outlook auf den Schreibtisch ziehen und hier auswählen. Funktioniert mit der Original-Mail wie mit einer Weiterleitung.', '.eml files – e.g. drag them from Apple Mail or Outlook to your desktop and select them here. Works with the original email as well as with a forward.') }}</p>
   <form method="post" action="/import/eml" enctype="multipart/form-data" class="inline">
     <input type="hidden" name="csrf_token" value="{{ csrf }}">
     <input type="file" name="files" accept=".eml,message/rfc822" multiple required>
-    <button>Übernehmen</button>
+    <button>{{ tr('Übernehmen', 'Import') }}</button>
   </form>
 </div>
 
 <div class="card">
-  <h2>3. Text einfügen</h2>
-  <p class="small muted">Mailtext samt Kopfzeilen (Von/Betreff), eine Signatur oder eine Nachricht aus Instagram/LinkedIn einfügen.{% if not ai %} Ohne KI werden nur Mail-Kopfzeilen erkannt.{% endif %}</p>
+  <h2>{{ tr('3. Text einfügen', '3. Paste text') }}</h2>
+  <p class="small muted">{{ tr('Mailtext samt Kopfzeilen (Von/Betreff), eine Signatur oder eine Nachricht aus Instagram/LinkedIn einfügen.', 'Paste an email including its headers (From/Subject), a signature or a message from Instagram/LinkedIn.') }}{% if not ai %} {{ tr('Ohne KI werden nur Mail-Kopfzeilen erkannt.', 'Without AI, only email headers are recognized.') }}{% endif %}</p>
   <form method="post" action="/import/text">
     <input type="hidden" name="csrf_token" value="{{ csrf }}">
-    <textarea name="text" rows="10" placeholder="Von: Max Mustermann &lt;max@marke.de&gt;&#10;Betreff: Kooperationsanfrage&#10;&#10;Hallo …" required></textarea>
-    <div class="buttons"><button>Übernehmen</button></div>
+    <textarea name="text" rows="10" placeholder="{{ tr('Von: Max Mustermann <max@marke.de>\nBetreff: Kooperationsanfrage\n\nHallo …', 'From: Jane Doe <jane@brand.com>\nSubject: Collaboration request\n\nHi …') }}" required></textarea>
+    <div class="buttons"><button>{{ tr('Übernehmen', 'Import') }}</button></div>
   </form>
 </div>
 {% endblock %}

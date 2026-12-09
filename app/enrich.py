@@ -10,6 +10,7 @@ from bs4 import BeautifulSoup
 
 from . import db, llm
 from .config import settings
+from .i18n import tr
 from .mailparse import html_to_text
 
 log = logging.getLogger("crm.enrich")
@@ -111,11 +112,11 @@ def _check_host(host: str, port: int) -> None:
     try:
         infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
     except socket.gaierror as exc:
-        raise FetchError(f"{host} ist nicht auflösbar") from exc
+        raise FetchError(tr(f"{host} ist nicht auflösbar", f"{host} cannot be resolved")) from exc
     for info in infos:
         ip = ipaddress.ip_address(info[4][0].split("%", 1)[0])
         if not ip.is_global:
-            raise FetchError(f"{host} zeigt auf keine öffentliche Adresse")
+            raise FetchError(tr(f"{host} zeigt auf keine öffentliche Adresse", f"{host} does not point to a public address"))
 
 
 def _decode(body: bytes, header_charset: str | None) -> str:
@@ -140,10 +141,10 @@ def fetch(url: str, max_bytes: int = 2_000_000) -> tuple[str, str]:
         for _ in range(6):
             parsed = urlparse(url)
             if parsed.scheme not in ("http", "https") or not parsed.hostname:
-                raise FetchError("Nur http(s)-Adressen erlaubt")
+                raise FetchError(tr("Nur http(s)-Adressen erlaubt", "Only http(s) addresses allowed"))
             port = parsed.port or (443 if parsed.scheme == "https" else 80)
             if port not in (80, 443):
-                raise FetchError("Nur Standard-Ports erlaubt")
+                raise FetchError(tr("Nur Standard-Ports erlaubt", "Only standard ports allowed"))
             _check_host(parsed.hostname, port)
             try:
                 with client.stream("GET", url) as resp:
@@ -154,7 +155,7 @@ def fetch(url: str, max_bytes: int = 2_000_000) -> tuple[str, str]:
                         raise FetchError(f"HTTP {resp.status_code}")
                     ctype = resp.headers.get("content-type", "").lower()
                     if ctype and "html" not in ctype and "text/plain" not in ctype:
-                        raise FetchError("Keine HTML-Seite")
+                        raise FetchError(tr("Keine HTML-Seite", "Not an HTML page"))
                     body = b""
                     for chunk in resp.iter_bytes():
                         body += chunk
@@ -162,8 +163,8 @@ def fetch(url: str, max_bytes: int = 2_000_000) -> tuple[str, str]:
                             break
                     return str(resp.url), _decode(body, resp.charset_encoding)
             except httpx.HTTPError as exc:
-                raise FetchError(f"Abruf fehlgeschlagen: {exc.__class__.__name__}") from exc
-    raise FetchError("Zu viele Weiterleitungen")
+                raise FetchError(tr("Abruf fehlgeschlagen", "Request failed") + f": {exc.__class__.__name__}") from exc
+    raise FetchError(tr("Zu viele Weiterleitungen", "Too many redirects"))
 
 
 def fetch_homepage(website: str) -> tuple[str, str]:
@@ -180,7 +181,7 @@ def fetch_homepage(website: str) -> tuple[str, str]:
             return fetch(url)
         except FetchError as exc:
             error = exc
-    raise error or FetchError("Website nicht erreichbar")
+    raise error or FetchError(tr("Website nicht erreichbar", "Website unreachable"))
 
 
 # --- Seiten auswerten -----------------------------------------------------------
@@ -282,7 +283,7 @@ IMPRESSUM_SCHEMA = {
         "street": {"type": "string", "description": "Straße und Hausnummer"},
         "zip": {"type": "string"},
         "city": {"type": "string"},
-        "country": {"type": "string", "description": "Land auf Deutsch, z. B. Deutschland"},
+        "country": {"type": "string", "description": "Land, z. B. Deutschland"},
         "vat_id": {"type": "string", "description": "USt-IdNr., z. B. DE123456789"},
         "register": {"type": "string", "description": "Registergericht und -nummer, z. B. Amtsgericht München, HRB 12345"},
         "managing_directors": {"type": "string", "description": "Geschäftsführer/Vertretungsberechtigte, kommagetrennt"},
@@ -302,7 +303,7 @@ def _impressum_prompt() -> str:
         "Rechnungsadresse. Übernimm Werte nur, wenn sie im Text stehen – nichts erfinden, nichts raten; "
         "fehlende Angaben sind leere Strings. Steht im Impressum ein anderes Unternehmen als Betreiber "
         "(z. B. Muttergesellschaft), nimm dieses. "
-        f"Die Beschreibung schreibst du auf {settings.ai_language}. "
+        f"Land und Beschreibung schreibst du auf {settings.ai_language}. "
         "Antworte ausschließlich mit einem JSON-Objekt mit den Feldern: "
         + ", ".join(IMPRESSUM_SCHEMA["required"]) + "."
     )
@@ -374,7 +375,7 @@ def web_lookup(name: str, domain: str, hint: str) -> tuple[dict, list[str]]:
         "Finde die offizielle Website und das Impressum des Unternehmens und gib die Angaben daraus zurück. "
         "Nur belegte Angaben, nichts erfinden; fehlende Werte sind leere Strings. "
         "Wenn du das Unternehmen nicht sicher identifizieren kannst, gib nur leere Strings zurück. "
-        f"Die Beschreibung schreibst du auf {settings.ai_language}. "
+        f"Land und Beschreibung schreibst du auf {settings.ai_language}. "
         "Antworte ausschließlich mit einem JSON-Objekt mit den Feldern: " + ", ".join(WEB_FIELDS) + "."
     )
     user = f"Unternehmen: {name or '(unbekannt)'}\nDomain: {domain or '(unbekannt)'}\n{hint}".strip()
@@ -433,7 +434,7 @@ def run(company_id: int) -> None:
             try:
                 found = find_impressum(website)
             except FetchError as exc:
-                notes.append(f"Website nicht erreichbar ({exc})")
+                notes.append(tr("Website nicht erreichbar", "Website unreachable") + f" ({exc})")
         if (not found or not found["impressum_text"]) and llm.enabled() and settings.ai_web_search and (name or website):
             web_used = True
             web, sources = web_lookup(name, domain_from_url(website) if website else "", _company_hint(company_id))
@@ -449,13 +450,13 @@ def run(company_id: int) -> None:
                     if candidate["impressum_text"] or not found:
                         found = candidate
                 except FetchError as exc:
-                    notes.append(f"Gefundene Website nicht erreichbar ({exc})")
+                    notes.append(tr("Gefundene Website nicht erreichbar", "Website found but unreachable") + f" ({exc})")
             if not found or not found["impressum_text"]:
                 values.update(web)
                 if any(web.get(k) for k in ("street", "legal_name", "vat_id")):
-                    notes.append("Angaben aus der Websuche – bitte prüfen")
+                    notes.append(tr("Angaben aus der Websuche – bitte prüfen", "Details from web search – please check"))
                 if sources:
-                    notes.append("Quellen: " + ", ".join(sources[:3]))
+                    notes.append(tr("Quellen", "Sources") + ": " + ", ".join(sources[:3]))
         if found:
             values.setdefault("website", found["website"])
             if found["impressum_url"]:
@@ -465,23 +466,26 @@ def run(company_id: int) -> None:
             elif found["home_description"]:
                 values.setdefault("description", found["home_description"])
             if not found["impressum_text"]:
-                notes.append("Kein Impressum gefunden")
+                notes.append(tr("Kein Impressum gefunden", "No Impressum found"))
         elif not website and not web_used:
-            notes.append("Keine Website bekannt" + ("" if llm.enabled() else " – KI nicht konfiguriert"))
+            notes.append(tr("Keine Website bekannt", "No website known")
+                         + ("" if llm.enabled() else tr(" – KI nicht konfiguriert", " – AI not configured")))
         if not llm.enabled() and found:
-            notes.append("KI nicht konfiguriert – nur Website/Impressum-Link übernommen")
+            notes.append(tr("KI nicht konfiguriert – nur Website/Impressum-Link übernommen",
+                            "AI not configured – only website/Impressum link taken over"))
         changed = apply_fields(company_id, values)
         if changed:
-            notes.insert(0, f"{len(changed)} Feld(er) ergänzt")
+            notes.insert(0, tr(f"{len(changed)} Feld(er) ergänzt", f"{len(changed)} field(s) filled in"))
         elif not notes:
-            notes.append("Nichts Neues gefunden")
+            notes.append(tr("Nichts Neues gefunden", "Nothing new found"))
         db.finish_enrichment(company_id, "done", " · ".join(notes))
     except llm.LLMError as exc:
         attempts = (db.get_company(company_id) or {"enrich_attempts": 99})["enrich_attempts"]
         if exc.transient and attempts < 3:
-            db.finish_enrichment(company_id, "pending", f"{exc} – neuer Versuch folgt", retry_in_minutes=5 * attempts)
+            db.finish_enrichment(company_id, "pending", f"{exc}" + tr(" – neuer Versuch folgt", " – will retry"),
+                                 retry_in_minutes=5 * attempts)
         else:
             db.finish_enrichment(company_id, "failed", str(exc))
     except Exception as exc:  # noqa: BLE001
         log.exception("Recherche für Firma %s fehlgeschlagen", company_id)
-        db.finish_enrichment(company_id, "failed", f"Interner Fehler: {exc.__class__.__name__}")
+        db.finish_enrichment(company_id, "failed", tr("Interner Fehler", "Internal error") + f": {exc.__class__.__name__}")

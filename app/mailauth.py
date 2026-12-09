@@ -9,6 +9,7 @@ import re
 from dataclasses import dataclass, field
 
 from .enrich import registered_domain
+from .i18n import tr
 
 
 @dataclass
@@ -20,10 +21,10 @@ class Verdict:
     verified: bool = False
 
     def label(self) -> str:
-        parts = [f"dmarc={self.dmarc}" if self.dmarc else "kein DMARC-Ergebnis"]
+        parts = [f"dmarc={self.dmarc}" if self.dmarc else tr("kein DMARC-Ergebnis", "no DMARC result")]
         if self.dkim_pass:
             parts.append("dkim=pass")
-        return f"{', '.join(parts)} laut {self.server or '?'}"
+        return f"{', '.join(parts)} {tr('laut', 'according to')} {self.server or '?'}"
 
 
 def _aligned(domain: str, from_domain: str) -> bool:

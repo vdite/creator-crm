@@ -7,6 +7,7 @@ import httpx
 
 from . import db
 from .config import settings
+from .i18n import tr
 
 log = logging.getLogger("crm.llm")
 
@@ -34,7 +35,7 @@ def _post(path: str, payload: dict, timeout: float = 120) -> httpx.Response:
     try:
         return httpx.post(f"{settings.openrouter_base_url}{path}", json=payload, headers=_headers(), timeout=timeout)
     except httpx.HTTPError as exc:
-        raise LLMError(f"OpenRouter nicht erreichbar: {exc}", transient=True) from exc
+        raise LLMError(tr("OpenRouter nicht erreichbar", "OpenRouter unreachable") + f": {exc}", transient=True) from exc
 
 
 def _raise_for(resp: httpx.Response) -> None:
@@ -45,9 +46,9 @@ def _raise_for(resp: httpx.Response) -> None:
     except ValueError:
         detail = resp.text[:200]
     if resp.status_code == 401:
-        raise LLMError("OpenRouter: API-Key ungültig")
+        raise LLMError(tr("OpenRouter: API-Key ungültig", "OpenRouter: invalid API key"))
     if resp.status_code == 402:
-        raise LLMError("OpenRouter: Guthaben aufgebraucht")
+        raise LLMError(tr("OpenRouter: Guthaben aufgebraucht", "OpenRouter: out of credits"))
     transient = resp.status_code in (408, 409, 425, 429) or resp.status_code >= 500
     raise LLMError(f"OpenRouter HTTP {resp.status_code}: {detail}".strip(), transient=transient)
 
@@ -74,13 +75,13 @@ def parse_json(text: str) -> dict:
     except ValueError:
         start, end = text.find("{"), text.rfind("}")
         if start < 0 or end <= start:
-            raise LLMError("KI-Antwort enthielt kein JSON") from None
+            raise LLMError(tr("KI-Antwort enthielt kein JSON", "AI response contained no JSON")) from None
         try:
             value = json.loads(text[start:end + 1])
         except ValueError as exc:
-            raise LLMError("KI-Antwort war kein gültiges JSON") from exc
+            raise LLMError(tr("KI-Antwort war kein gültiges JSON", "AI response was not valid JSON")) from exc
     if not isinstance(value, dict):
-        raise LLMError("KI-Antwort war kein JSON-Objekt")
+        raise LLMError(tr("KI-Antwort war kein JSON-Objekt", "AI response was not a JSON object"))
     return value
 
 
@@ -94,7 +95,7 @@ def chat_json(system: str, user: str, *, purpose: str, schema: dict | None = Non
               max_tokens: int = 4000) -> dict:
     """Anfrage mit JSON-Antwort. Nutzt ein JSON-Schema, wenn das Modell es unterstützt."""
     if not enabled():
-        raise LLMError("OPENROUTER_API_KEY ist nicht gesetzt")
+        raise LLMError(tr("OPENROUTER_API_KEY ist nicht gesetzt", "OPENROUTER_API_KEY is not set"))
     payload = {
         "model": settings.openrouter_model,
         "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
@@ -115,12 +116,12 @@ def chat_json(system: str, user: str, *, purpose: str, schema: dict | None = Non
     _raise_for(resp)
     data = resp.json()
     if data.get("error"):
-        raise LLMError(f"OpenRouter: {data['error'].get('message', 'Fehler')}", transient=True)
+        raise LLMError(f"OpenRouter: {data['error'].get('message', tr('Fehler', 'error'))}", transient=True)
     _record(purpose, data)
     try:
         content = _message_text(data["choices"][0]["message"].get("content"))
     except (KeyError, IndexError, TypeError) as exc:
-        raise LLMError("Unerwartete Antwort von OpenRouter", transient=True) from exc
+        raise LLMError(tr("Unerwartete Antwort von OpenRouter", "Unexpected response from OpenRouter"), transient=True) from exc
     return parse_json(content)
 
 
@@ -137,7 +138,7 @@ def _collect_sources(annotations) -> list[str]:
 def web_json(system: str, user: str, *, purpose: str, max_results: int = 5) -> tuple[dict, list[str]]:
     """Anfrage mit Websuche. Liefert (JSON, Quellen-URLs)."""
     if not enabled():
-        raise LLMError("OPENROUTER_API_KEY ist nicht gesetzt")
+        raise LLMError(tr("OPENROUTER_API_KEY ist nicht gesetzt", "OPENROUTER_API_KEY is not set"))
     # Aktueller Weg: Server-Tool über die Responses-API
     payload = {
         "model": settings.openrouter_model,
@@ -154,7 +155,7 @@ def web_json(system: str, user: str, *, purpose: str, max_results: int = 5) -> t
     _raise_for(resp)
     data = resp.json()
     if data.get("error"):
-        raise LLMError(f"OpenRouter: {data['error'].get('message', 'Fehler')}", transient=True)
+        raise LLMError(f"OpenRouter: {data['error'].get('message', tr('Fehler', 'error'))}", transient=True)
     _record(purpose, data)
     text, sources = "", []
     for item in data.get("output") or []:
@@ -182,10 +183,10 @@ def _web_json_plugin(system: str, user: str, *, purpose: str, max_results: int) 
     _raise_for(resp)
     data = resp.json()
     if data.get("error"):
-        raise LLMError(f"OpenRouter: {data['error'].get('message', 'Fehler')}", transient=True)
+        raise LLMError(f"OpenRouter: {data['error'].get('message', tr('Fehler', 'error'))}", transient=True)
     _record(purpose, data)
     try:
         message = data["choices"][0]["message"]
     except (KeyError, IndexError, TypeError) as exc:
-        raise LLMError("Unerwartete Antwort von OpenRouter", transient=True) from exc
+        raise LLMError(tr("Unerwartete Antwort von OpenRouter", "Unexpected response from OpenRouter"), transient=True) from exc
     return parse_json(_message_text(message.get("content"))), _collect_sources(message.get("annotations"))

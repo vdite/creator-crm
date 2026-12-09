@@ -1,18 +1,18 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="bar">
-  <h1>Kontakte <span class="muted count">{{ contacts|length }}</span></h1>
+  <h1>{{ tr('Kontakte', 'Contacts') }} <span class="muted count">{{ contacts|length }}</span></h1>
   <div class="buttons">
-    <a class="button secondary" href="/export.csv">CSV-Export</a>
-    <a class="button" href="/contacts/new">Kontakt anlegen</a>
+    <a class="button secondary" href="/export.csv">{{ tr('CSV-Export', 'CSV export') }}</a>
+    <a class="button" href="/contacts/new">{{ tr('Kontakt anlegen', 'Add contact') }}</a>
   </div>
 </div>
 
 <form class="search" method="get" action="/">
-  <input type="search" name="q" value="{{ q }}" placeholder="Name, Firma, E-Mail, Betreff …" aria-label="Kontakte durchsuchen">
+  <input type="search" name="q" value="{{ q }}" placeholder="{{ tr('Name, Firma, E-Mail, Betreff …', 'Name, company, email, subject …') }}" aria-label="{{ tr('Kontakte durchsuchen', 'Search contacts') }}">
   {% if tag %}<input type="hidden" name="tag" value="{{ tag }}">{% endif %}
-  <button>Suchen</button>
-  {% if q or tag %}<a href="/" class="small">zurücksetzen</a>{% endif %}
+  <button>{{ tr('Suchen', 'Search') }}</button>
+  {% if q or tag %}<a href="/" class="small">{{ tr('zurücksetzen', 'reset') }}</a>{% endif %}
 </form>
 
 {% if tags %}
@@ -27,12 +27,12 @@
 {% if contacts %}
 <div class="card table-wrap flush">
   <table>
-    <thead><tr><th>Name</th><th>Firma</th><th>E-Mail</th><th>Tags</th><th class="num">Zuletzt</th></tr></thead>
+    <thead><tr><th>Name</th><th>{{ tr('Firma', 'Company') }}</th><th>{{ tr('E-Mail', 'Email') }}</th><th>Tags</th><th class="num">{{ tr('Zuletzt', 'Last') }}</th></tr></thead>
     <tbody>
     {% for c in contacts %}
       <tr>
         <td>
-          <a class="strong" href="/contacts/{{ c.id }}">{{ c.name or c.email or 'Ohne Namen' }}</a>
+          <a class="strong" href="/contacts/{{ c.id }}">{{ c.name or c.email or tr('Ohne Namen', 'No name') }}</a>
           {% if c.position %}<div class="muted small">{{ c.position }}</div>{% endif %}
         </td>
         <td>{% if c.company_id %}<a href="/companies/{{ c.company_id }}">{{ c.company_name or c.company_legal_name or c.company_domain }}</a>{% endif %}</td>
@@ -45,12 +45,12 @@
   </table>
 </div>
 {% elif q or tag %}
-<div class="card empty">Keine Treffer.</div>
+<div class="card empty">{{ tr('Keine Treffer.', 'No results.') }}</div>
 {% else %}
 <div class="card empty">
-  <h2>Noch keine Kontakte</h2>
-  <p>Leg einen Kontakt an, lade eine Mail hoch oder leite eine Mail an dein CRM-Postfach weiter. Name, Firma und Anliegen werden übernommen; Website, Impressum und Rechnungsadresse sucht die KI im Hintergrund.</p>
-  <div class="buttons"><a class="button" href="/contacts/new">Kontakt anlegen</a><a class="button secondary" href="/import">Mail importieren</a></div>
+  <h2>{{ tr('Noch keine Kontakte', 'No contacts yet') }}</h2>
+  <p>{{ tr('Leg einen Kontakt an, lade eine Mail hoch oder leite eine Mail an dein CRM-Postfach weiter. Name, Firma und Anliegen werden übernommen; Website, Impressum und Rechnungsadresse sucht die KI im Hintergrund.', 'Add a contact, upload an email or forward an email to your CRM mailbox. Name, company and request are taken over; the AI looks up website, Impressum and billing address in the background.') }}</p>
+  <div class="buttons"><a class="button" href="/contacts/new">{{ tr('Kontakt anlegen', 'Add contact') }}</a><a class="button secondary" href="/import">{{ tr('Mail importieren', 'Import email') }}</a></div>
 </div>
 {% endif %}
 {% endblock %}

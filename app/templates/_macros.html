@@ -1,15 +1,15 @@
 {% macro status_badge(company) -%}
-  <span class="badge {{ company.enrich_status }}">{{ status_labels.get(company.enrich_status, company.enrich_status) }}</span>
+  <span class="badge {{ company.enrich_status }}">{{ status_label(company.enrich_status) }}</span>
 {%- endmacro %}
 
 {% macro ai_mark(key, ai_fields) -%}
-  {% if key in ai_fields %}<span class="ai" title="Automatisch ermittelt – bitte prüfen">KI</span>{% endif %}
+  {% if key in ai_fields %}<span class="ai" title="{{ tr('Automatisch ermittelt – bitte prüfen', 'Filled in automatically – please check') }}">{{ tr('KI', 'AI') }}</span>{% endif %}
 {%- endmacro %}
 
-{% macro enrich_button(company, csrf, next, label='Neu recherchieren') -%}
+{% macro enrich_button(company, csrf, next, label=none) -%}
   <form method="post" action="/companies/{{ company.id }}/enrich">
     <input type="hidden" name="csrf_token" value="{{ csrf }}">
     <input type="hidden" name="next" value="{{ next }}">
-    <button class="secondary small" {% if company.enrich_status in ('pending', 'running') %}disabled{% endif %}>{{ label }}</button>
+    <button class="secondary small" {% if company.enrich_status in ('pending', 'running') %}disabled{% endif %}>{{ label or tr('Neu recherchieren', 'Research again') }}</button>
   </form>
 {%- endmacro %}

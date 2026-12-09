@@ -27,7 +27,8 @@ document.addEventListener("DOMContentLoaded", () => {
         area.remove();
       }
       const label = button.textContent;
-      button.textContent = ok ? "Kopiert ✓" : "Bitte manuell kopieren";
+      button.textContent = ok ? (button.dataset.copied || "✓")
+        : (button.dataset.copyFailed || label);
       setTimeout(() => { button.textContent = label; }, 1600);
     });
   });

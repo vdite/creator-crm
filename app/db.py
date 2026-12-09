@@ -436,3 +436,13 @@ def set_state(key: str, value: str) -> None:
             "INSERT INTO state (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
             (key, value),
         )
+
+
+def has_data() -> bool:
+    """Gibt es schon Kontakte, Firmen oder Eingänge? (bestehende Installation)"""
+    with get_db() as conn:
+        row = conn.execute(
+            "SELECT EXISTS(SELECT 1 FROM contacts) OR EXISTS(SELECT 1 FROM companies) "
+            "OR EXISTS(SELECT 1 FROM inbound_log) AS used"
+        ).fetchone()
+    return bool(row["used"])
