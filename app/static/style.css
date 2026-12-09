@@ -67,12 +67,17 @@ form.inline { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; m
 label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
 input, select, textarea { font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 7px 9px; width: 100%; }
 input[type="file"] { width: auto; }
+/* Eigener Knopf statt des Browser-Knopfs – dessen Text folgt sonst der Browsersprache */
+.file-pick { flex-direction: row; align-items: center; gap: 10px; position: relative; font-size: 14px; cursor: pointer; }
+.file-pick input[type="file"] { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; padding: 0; }
+.file-pick:focus-within .button { outline: 2px solid color-mix(in srgb, var(--accent) 50%, transparent); outline-offset: 1px; }
+.file-names { max-width: 32ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 input:focus, textarea:focus { outline: 2px solid color-mix(in srgb, var(--accent) 50%, transparent); outline-offset: 0; border-color: var(--accent); }
 textarea { resize: vertical; }
-button, a.button { font: inherit; display: inline-block; background: var(--accent); color: #fff; border: 1px solid var(--accent); border-radius: 6px; padding: 7px 14px; cursor: pointer; }
+button, a.button, span.button { font: inherit; display: inline-block; background: var(--accent); color: #fff; border: 1px solid var(--accent); border-radius: 6px; padding: 7px 14px; cursor: pointer; }
 a.button:hover { text-decoration: none; opacity: .9; }
 button:disabled { opacity: .5; cursor: default; }
-button.secondary, a.button.secondary { background: transparent; color: var(--accent); }
+button.secondary, a.button.secondary, span.button.secondary { background: transparent; color: var(--accent); }
 button.small, a.button.small { padding: 4px 10px; font-size: 13px; }
 button.link { background: none; border: 0; color: var(--accent); padding: 2px 6px; font-size: 13px; }
 button.link.danger { color: var(--down); }

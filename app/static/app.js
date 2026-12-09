@@ -33,6 +33,17 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
+  // Dateiauswahl: Text kommt aus der Seite, also in der Sprache der App statt der des Browsers
+  document.querySelectorAll(".file-pick input[type=file]").forEach((input) => {
+    const out = input.parentElement.querySelector(".file-names");
+    input.addEventListener("change", () => {
+      const files = Array.from(input.files || []);
+      if (!files.length) out.textContent = input.dataset.none;
+      else if (files.length === 1) out.textContent = files[0].name;
+      else out.textContent = input.dataset.count.replace("{n}", String(files.length));
+    });
+  });
+
   // Läuft eine Recherche, Seite neu laden, sobald sie fertig ist
   const poller = document.querySelector("[data-poll]");
   if (poller) {

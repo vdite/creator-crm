@@ -200,6 +200,13 @@ class ImapTests(unittest.TestCase):
         self.assertTrue(settings.is_own("CRM@example.com"))
         self.assertEqual(settings.crm_address, "crm@example.com")
 
+    def test_worker_polls_right_after_start_even_after_reboot(self):
+        # time.monotonic() zählt ab Systemstart – kurz nach einem Neustart ist er kleiner als das Intervall
+        from app import worker
+        with patch.object(worker.time, "monotonic", return_value=5.0):
+            self.assertTrue(worker.Worker()._poll_due())
+
+
 
 if __name__ == "__main__":
     unittest.main()

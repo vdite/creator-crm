@@ -17,13 +17,13 @@ The web interface is available in English and German (`LANGUAGE=en` or `de`). AI
 - Search, tag filter, CSV export (Excel-compatible), copy the billing address with one click.
 - One SQLite file in a Docker volume, one container, no other services.
 
-![Contact list with tags, companies and tag filter](docs/screenshots/kontakte.png)
+![Contact list with tags, companies and tag filter](docs/screenshots/en/contacts.png)
 
-![Contact from an imported email: data from the signature, AI summary in the history, billing address ready to copy](docs/screenshots/kontakt.jpg)
+![Contact from an imported email: AI summary in the history, company details and billing address ready to copy](docs/screenshots/en/contact.png)
 
-![Import: forward an email, upload an .eml file or paste text](docs/screenshots/import.jpg)
+![Import: forward an email, upload an .eml file or paste text](docs/screenshots/en/import.png)
 
-*The screenshots show the German interface. The data in them is made up.*
+*The data in the screenshots is made up.*
 
 ## Quick start
 
@@ -46,7 +46,7 @@ By default, Compose binds the port to `127.0.0.1` only. For access from your LAN
 3. Put the addresses you forward from into `ALLOWED_SENDERS`, e.g. `me@gmail.com,@mycompany.com`. **If the list is empty, nothing is accepted.**
 4. Forward an email. The contact shows up within `IMAP_POLL_SECONDS` (2 minutes by default). **Status → Fetch now** does it immediately.
 
-![Status page: polling a catch-all mailbox, every email accepted with a verified sender](docs/screenshots/status.png)
+![Status page: polling a catch-all mailbox, verified senders accepted, a forged email rejected](docs/screenshots/en/status.png)
 
 This also works when replying: put the CRM address in **BCC**, and the recipient becomes a contact with your reply saved in the history.
 

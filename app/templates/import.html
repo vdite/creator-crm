@@ -31,7 +31,13 @@
   <p class="small muted">{{ tr('.eml-Dateien – z. B. aus Apple Mail oder Outlook auf den Schreibtisch ziehen und hier auswählen. Funktioniert mit der Original-Mail wie mit einer Weiterleitung.', '.eml files – e.g. drag them from Apple Mail or Outlook to your desktop and select them here. Works with the original email as well as with a forward.') }}</p>
   <form method="post" action="/import/eml" enctype="multipart/form-data" class="inline">
     <input type="hidden" name="csrf_token" value="{{ csrf }}">
-    <input type="file" name="files" accept=".eml,message/rfc822" multiple required>
+    <label class="file-pick">
+      <input type="file" name="files" accept=".eml,message/rfc822" multiple required
+             data-none="{{ tr('Keine Datei ausgewählt', 'No file selected') }}"
+             data-count="{{ tr('{n} Dateien ausgewählt', '{n} files selected') }}">
+      <span class="button secondary">{{ tr('Dateien auswählen', 'Choose files') }}</span>
+      <span class="file-names">{{ tr('Keine Datei ausgewählt', 'No file selected') }}</span>
+    </label>
     <button>{{ tr('Übernehmen', 'Import') }}</button>
   </form>
 </div>

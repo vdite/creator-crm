@@ -30,7 +30,9 @@ class Worker:
         self._stop = threading.Event()
         self._poll_now = threading.Event()
         self._thread: threading.Thread | None = None
-        self._last_poll = 0.0
+        # -inf: gleich beim Start abrufen – time.monotonic() zählt ab Systemstart und ist
+        # kurz nach einem Neustart kleiner als das Abrufintervall
+        self._last_poll = float("-inf")
 
     def start(self) -> None:
         if self._thread and self._thread.is_alive():
@@ -52,12 +54,14 @@ class Worker:
         self._poll_now.set()
         self._wake.set()
 
+    def _poll_due(self) -> bool:
+        return time.monotonic() - self._last_poll >= settings.imap_poll_seconds
+
     def _run(self) -> None:
         while not self._stop.is_set():
             self._wake.clear()
             try:
-                due = time.monotonic() - self._last_poll >= settings.imap_poll_seconds
-                if settings.imap_enabled and (due or self._poll_now.is_set()):
+                if settings.imap_enabled and (self._poll_due() or self._poll_now.is_set()):
                     self._poll_now.clear()
                     self._last_poll = time.monotonic()
                     poll_mailbox()
