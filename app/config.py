@@ -48,6 +48,14 @@ def _matches(address: str, patterns: list[str]) -> bool:
 
 
 PLACEHOLDER_PASSWORD = "CHANGE-ME"
+# Geheimnisse, die Vorlagen und Generatoren mit Platzhaltern vorbelegen
+SECRET_VARS = ("BASIC_AUTH_PASSWORD", "OPENROUTER_API_KEY", "IMAP_PASSWORD", "INBOUND_TOKEN")
+
+
+def _is_placeholder(value: str) -> bool:
+    """CHANGE-ME oder ein Platzhalter in eckigen Klammern wie [HIER-PASSWORT-EINTRAGEN]."""
+    value = (value or "").strip()
+    return value.upper() == PLACEHOLDER_PASSWORD or (len(value) > 2 and value[0] == "[" and value[-1] == "]")
 
 DEFAULT_USER_AGENT = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
@@ -77,10 +85,10 @@ class Settings:
         if self.basic_auth_user and not self.basic_auth_password:
             raise ValueError("BASIC_AUTH_PASSWORD must not be empty when BASIC_AUTH_USER is set / "
                              "BASIC_AUTH_PASSWORD darf bei gesetztem BASIC_AUTH_USER nicht leer sein")
-        if self.basic_auth_password.strip().upper() == PLACEHOLDER_PASSWORD:
-            # Platzhalter aus der ZimaOS-Vorlage – sonst liefe die App mit einem bekannten Passwort
-            raise ValueError("Change BASIC_AUTH_PASSWORD (still CHANGE-ME) / "
-                             "BASIC_AUTH_PASSWORD ändern (steht noch auf CHANGE-ME)")
+        # Platzhalter aus Vorlage oder Generator – sonst liefe die App mit einem bekannten Passwort
+        for name in SECRET_VARS:
+            if _is_placeholder(os.getenv(name, "")):
+                raise ValueError(f"Replace the placeholder in {name} / Platzhalter in {name} ersetzen")
 
         # KI über OpenRouter
         self.openrouter_api_key = _env("OPENROUTER_API_KEY")

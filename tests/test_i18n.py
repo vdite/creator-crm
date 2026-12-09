@@ -81,7 +81,14 @@ class ParseAndResolveTests(LanguageSetup):
         with patch.dict(os.environ, {"BASIC_AUTH_USER": "admin", "BASIC_AUTH_PASSWORD": "CHANGE-ME"}):
             with self.assertRaises(ValueError) as ctx:
                 Settings()
-        self.assertIn("CHANGE-ME", str(ctx.exception))
+        self.assertIn("BASIC_AUTH_PASSWORD", str(ctx.exception))
+        # Platzhalter in eckigen Klammern aus dem YAML-Generator
+        for name in ("BASIC_AUTH_PASSWORD", "OPENROUTER_API_KEY", "IMAP_PASSWORD", "INBOUND_TOKEN"):
+            env = {"BASIC_AUTH_USER": "admin", "BASIC_AUTH_PASSWORD": "s3cret", name: "[HIER-WERT-EINTRAGEN]"}
+            with self.subTest(name=name), patch.dict(os.environ, env):
+                with self.assertRaises(ValueError) as ctx:
+                    Settings()
+                self.assertIn(name, str(ctx.exception))
         with patch.dict(os.environ, {"LANGUAGE": "de", "BASIC_AUTH_USER": "admin", "BASIC_AUTH_PASSWORD": "s3cret"}):
             self.assertEqual(Settings().language, "de")
 
@@ -136,7 +143,11 @@ class GermanPageTests(LanguageSetup):
         r = self.client.get("/")
         self.assertIn('<html lang="de">', r.text)
         self.assertIn("Noch keine Kontakte", r.text)
-        self.assertIn("Jetzt abrufen", self.client.get("/status").text)
+        db.log_inbound("imap", "<x@y>", "a@b.example", "Test", "rejected", "nicht erlaubt")
+        status = self.client.get("/status").text
+        self.assertIn("Jetzt abrufen", status)
+        self.assertIn(">abgelehnt<", status)
+        self.assertNotIn(">rejected<", status)
 
 
 if __name__ == "__main__":

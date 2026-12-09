@@ -67,7 +67,7 @@
         <td>{{ r.source }}</td>
         <td>{{ r.sender }}</td>
         <td>{{ r.subject }}</td>
-        <td><span class="badge {{ 'done' if r.status == 'ok' else 'failed' }}">{{ r.status }}</span>
+        <td><span class="badge {{ 'done' if r.status == 'ok' else 'failed' }}">{{ {'ok': 'ok', 'rejected': tr('abgelehnt', 'rejected'), 'error': tr('Fehler', 'error')}.get(r.status, r.status) }}</span>
           {% if r.contact_id %}<a href="/contacts/{{ r.contact_id }}">{{ r.detail }}</a>{% else %}<span class="small">{{ r.detail }}</span>{% endif %}</td>
       </tr>
     {% endfor %}
