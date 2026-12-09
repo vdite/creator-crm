@@ -8,6 +8,8 @@ Schlankes, selbst gehostetes CRM für kleine Content Creator. Es sammelt Kontakt
 
 Bewusst klein: keine Pipelines, keine Deals, kein Mehrbenutzer-Betrieb – nur Kontakte, Verlauf und Firmendaten.
 
+Ausführlicher Beitrag mit Schritt-für-Schritt-Screenshots und YAML-Generator: [Twenty CRM zu überladen? Meine kostenlose Alternative für Content Creator](https://mizine.de/homeserver/crm-fuer-content-creator/)
+
 Die Oberfläche gibt es auf Deutsch und Englisch (`LANGUAGE=de` bzw. `en`). Die KI schreibt ihre Zusammenfassungen in derselben Sprache oder in der, die du mit `AI_LANGUAGE` festlegst.
 
 - **Kontakte & Firmen**: Name, E-Mail, Telefon, Position, Tags, Notizen. Firmen werden automatisch über die Mail-Domain zugeordnet (nicht bei Gmail, GMX & Co.).

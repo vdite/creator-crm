@@ -8,6 +8,8 @@ A lean, self-hosted CRM for small content creators. It collects contacts. You si
 
 Deliberately small: no pipelines, no deals, no multi-user setup. Just contacts, history and company details.
 
+Step-by-step article with screenshots and a YAML generator (in German): [Twenty CRM zu überladen? Meine kostenlose Alternative für Content Creator](https://mizine.de/homeserver/crm-fuer-content-creator/)
+
 The web interface is available in English and German (`LANGUAGE=en` or `de`). AI summaries follow that language, or any other you set with `AI_LANGUAGE`. The company research is built around the *Impressum*, the legal notice that websites in Germany, Austria and Switzerland must publish. It also finds "Imprint" and "Legal Notice" pages and falls back to web search.
 
 - **Contacts & companies**: name, email, phone, position, tags, notes. Companies are matched automatically by email domain (except for Gmail, GMX & co.).
