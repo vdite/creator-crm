@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, ai_mark, enrich_button %}
+{% block title %}{% if contact is none %}Neuer Kontakt{% else %}{{ contact.name or contact.email or 'Kontakt' }}{% endif %}{% endblock %}
+{% block content %}
+{% set is_new = contact is none %}
+<div class="bar">
+  <h1>{% if is_new %}Neuer Kontakt{% else %}{{ contact.name or contact.email or 'Ohne Namen' }}{% endif %}</h1>
+  {% if not is_new %}
+  <form method="post" action="/contacts/{{ contact.id }}/delete" data-confirm="Kontakt mitsamt Verlauf löschen?">
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <button class="link danger">Kontakt löschen</button>
+  </form>
+  {% endif %}
+</div>
+
+<div class="layout">
+  <section>
+    <form class="card" method="post" action="{% if is_new %}/contacts/new{% else %}/contacts/{{ contact.id }}{% endif %}">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <div class="fields">
+        <label>Name<input name="name" value="{{ contact.name if contact }}" autocomplete="off" {% if is_new %}autofocus{% endif %}></label>
+        <label class="span2">E-Mail<input type="email" name="email" value="{{ contact.email if contact }}" autocomplete="off"></label>
+        <label>Telefon<input name="phone" value="{{ contact.phone if contact }}" autocomplete="off"></label>
+        <label>Position<input name="position" value="{{ contact.position if contact }}" autocomplete="off"></label>
+        <label>Firma<input name="company" value="{{ company_label }}" list="company-list" autocomplete="off" placeholder="{% if is_new %}leer = aus E-Mail-Domain{% endif %}"></label>
+        {% if is_new %}<label>Website der Firma<input name="website" placeholder="optional, z. B. marke.de" autocomplete="off"></label>{% endif %}
+        <label class="wide">Tags<input name="tags" value="{{ contact.tags if contact }}" placeholder="kommagetrennt, z. B. Kooperation, Agentur" autocomplete="off"></label>
+        <label class="wide">Notizen<textarea name="notes" rows="3">{{ contact.notes if contact }}</textarea></label>
+      </div>
+      <datalist id="company-list">
+        {% for co in companies %}<option value="{{ co.name or co.legal_name or co.domain }}">{% endfor %}
+      </datalist>
+      <div class="buttons">
+        <button>{% if is_new %}Anlegen{% else %}Speichern{% endif %}</button>
+        {% if contact %}<span class="muted small">{% if contact.source == 'email' %}aus E-Mail übernommen · {% endif %}angelegt {{ contact.created_at|localdate }}</span>{% endif %}
+      </div>
+    </form>
+
+    {% if not is_new %}
+    <div class="card">
+      <h2>Verlauf</h2>
+      <form method="post" action="/contacts/{{ contact.id }}/notes" class="note-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf }}">
+        <textarea name="body" rows="2" placeholder="Notiz, z. B. Telefonat, Angebot geschickt, Briefing erhalten …" required></textarea>
+        <button>Notiz speichern</button>
+      </form>
+      <ol class="timeline">
+        {% for a in activities %}
+        <li class="{{ a.kind }}">
+          <div class="meta">
+            <span class="kind">{% if a.kind == 'email' %}E-Mail{% else %}Notiz{% endif %}</span>
+            <span class="muted">{{ a.occurred_at|local }}</span>
+            <form method="post" action="/activities/{{ a.id }}/delete" data-confirm="Eintrag löschen?">
+              <input type="hidden" name="csrf_token" value="{{ csrf }}">
+              <button class="link danger">löschen</button>
+            </form>
+          </div>
+          {% if a.subject %}<div class="strong">{{ a.subject }}</div>{% endif %}
+          {% if a.summary %}<p class="pre">{{ a.summary }}</p>{% endif %}
+          {% if a.body %}
+            {% if a.kind == 'email' %}
+              <details><summary>Originaltext</summary><pre class="mail">{{ a.body }}</pre></details>
+            {% else %}
+              <p class="pre">{{ a.body }}</p>
+            {% endif %}
+          {% endif %}
+        </li>
+        {% else %}
+        <li class="muted">Noch keine Einträge.</li>
+        {% endfor %}
+      </ol>
+    </div>
+    {% endif %}
+  </section>
+
+  <aside>
+    {% if company %}
+      {% set ai_fields = company.ai_fields.split(',') %}
+      <div class="card company-card" {% if company.enrich_status in ('pending', 'running') %}data-poll="/api/companies/{{ company.id }}/status"{% endif %}>
+        <div class="bar">
+          <h2><a href="/companies/{{ company.id }}">{{ company_label }}</a></h2>
+          {{ status_badge(company) }}
+        </div>
+        {% if company.description %}<p class="small">{{ company.description }}</p>{% endif %}
+        <dl>
+          {% if company.website|safe_url %}<dt>Website</dt><dd><a href="{{ company.website|safe_url }}" target="_blank" rel="noopener noreferrer">{{ company.website|hostname }}</a></dd>{% endif %}
+          {% if company.impressum_url|safe_url %}<dt>Impressum</dt><dd><a href="{{ company.impressum_url|safe_url }}" target="_blank" rel="noopener noreferrer">öffnen ↗</a></dd>{% endif %}
+          {% if company.phone %}<dt>Telefon</dt><dd>{{ company.phone }} {{ ai_mark('phone', ai_fields) }}</dd>{% endif %}
+          {% if company.email %}<dt>E-Mail</dt><dd><a href="mailto:{{ company.email }}">{{ company.email }}</a> {{ ai_mark('email', ai_fields) }}</dd>{% endif %}
+          {% if company.managing_directors %}<dt>Geschäftsf.</dt><dd>{{ company.managing_directors }} {{ ai_mark('managing_directors', ai_fields) }}</dd>{% endif %}
+          {% if company.register %}<dt>Register</dt><dd>{{ company.register }} {{ ai_mark('register', ai_fields) }}</dd>{% endif %}
+        </dl>
+        {% if billing %}
+        <div class="billing">
+          <div class="label">Rechnungsadresse {{ ai_mark('street', ai_fields) }}</div>
+          <pre>{{ billing }}</pre>
+          <button type="button" class="secondary small" data-copy="{{ billing }}">Kopieren</button>
+        </div>
+        {% endif %}
+        {% if company.enrich_note %}<p class="muted small">{{ company.enrich_note }}</p>{% endif %}
+        <div class="buttons">
+          <a class="button secondary small" href="/companies/{{ company.id }}">Bearbeiten</a>
+          {{ enrich_button(company, csrf, '/contacts/' ~ contact.id) }}
+        </div>
+      </div>
+    {% elif not is_new %}
+      <div class="card muted small">Keine Firma zugeordnet. Trag links eine Firma ein – dann sucht die KI Website, Impressum und Rechnungsadresse.</div>
+    {% else %}
+      <div class="card muted small">Tipp: Bei einer Firmenadresse (nicht Gmail, GMX &amp; Co.) wird die Firma automatisch über die Domain angelegt und recherchiert.</div>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

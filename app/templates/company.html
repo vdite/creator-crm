@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, ai_mark, enrich_button %}
+{% block title %}{{ company.name or company.legal_name or company.domain or 'Firma' }}{% endblock %}
+{% macro field(key, label, type='text', wide=False, placeholder='') -%}
+  <label{% if wide %} class="wide"{% endif %}>
+    <span>{{ label }} {{ ai_mark(key, ai_fields) }}</span>
+    <input type="{{ type }}" name="{{ key }}" value="{{ company[key] }}" placeholder="{{ placeholder }}" autocomplete="off">
+  </label>
+{%- endmacro %}
+{% block content %}
+<div class="bar">
+  <h1>{{ company.name or company.legal_name or company.domain or 'Ohne Namen' }}</h1>
+  <div class="buttons">
+    {{ status_badge(company) }}
+    {{ enrich_button(company, csrf, '/companies/' ~ company.id) }}
+  </div>
+</div>
+
+<div class="layout">
+  <section>
+    <form class="card" method="post" action="/companies/{{ company.id }}"
+          {% if company.enrich_status in ('pending', 'running') %}data-poll="/api/companies/{{ company.id }}/status"{% endif %}>
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      {% if company.enrich_note %}<p class="muted small">Recherche: {{ company.enrich_note }}{% if company.enriched_at %} ({{ company.enriched_at|local }}){% endif %}</p>{% endif %}
+      <h2>Unternehmen</h2>
+      <div class="fields">
+        {{ field('name', 'Name') }}
+        {{ field('legal_name', 'Firmierung (laut Impressum)') }}
+        {{ field('website', 'Website', placeholder='https://…') }}
+        {{ field('impressum_url', 'Impressum-Link', placeholder='https://…') }}
+        <label class="wide"><span>Beschreibung {{ ai_mark('description', ai_fields) }}</span>
+          <textarea name="description" rows="2">{{ company.description }}</textarea></label>
+      </div>
+      <h2>Rechnungsadresse</h2>
+      <div class="fields">
+        {{ field('street', 'Straße & Nr.', wide=True) }}
+        {{ field('zip', 'PLZ') }}
+        {{ field('city', 'Ort') }}
+        {{ field('country', 'Land') }}
+        {{ field('vat_id', 'USt-IdNr.') }}
+      </div>
+      <h2>Weitere Angaben</h2>
+      <div class="fields">
+        {{ field('managing_directors', 'Geschäftsführung', wide=True) }}
+        {{ field('register', 'Handelsregister', wide=True) }}
+        {{ field('phone', 'Telefon') }}
+        {{ field('email', 'E-Mail', type='email') }}
+        <label class="wide"><span>Notizen</span><textarea name="notes" rows="3">{{ company.notes }}</textarea></label>
+      </div>
+      <div class="buttons">
+        <button>Speichern</button>
+        <span class="muted small">Was du hier änderst, überschreibt die KI nie. <span class="ai">KI</span> = automatisch ermittelt, bitte prüfen.</span>
+      </div>
+    </form>
+  </section>
+
+  <aside>
+    {% if billing %}
+    <div class="card billing">
+      <div class="label">Rechnungsadresse</div>
+      <pre>{{ billing }}</pre>
+      <button type="button" class="secondary small" data-copy="{{ billing }}">Kopieren</button>
+    </div>
+    {% endif %}
+    <div class="card">
+      <h2>Kontakte</h2>
+      {% if contacts %}
+      <ul class="plain">
+        {% for c in contacts %}
+        <li><a href="/contacts/{{ c.id }}">{{ c.name or c.email or 'Ohne Namen' }}</a>{% if c.position %} <span class="muted small">· {{ c.position }}</span>{% endif %}</li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="muted small">Keine Kontakte.</p>{% endif %}
+    </div>
+    <form method="post" action="/companies/{{ company.id }}/delete" data-confirm="Firma löschen? Die Kontakte bleiben erhalten.">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <button class="link danger">Firma löschen</button>
+    </form>
+  </aside>
+</div>
+{% endblock %}

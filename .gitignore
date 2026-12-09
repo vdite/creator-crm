@@ -1,0 +1,39 @@
+# Geheimnisse / lokale Konfiguration
+.env
+.env.*
+!.env.example
+
+# Lokale Deployment-Dateien und Image-Export (Server-Adresse, Passwörter, Keys)
+deploy/portainer-env.txt
+deploy/*.env
+dist/
+
+# Gespeicherte Mails (enthalten Adressen und Server-Kopfzeilen)
+*.eml
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# Laufzeitdaten
+data/
+
+# Betriebssystem
+.DS_Store
+
+# Interne Notizen, Entwürfe, Agenten-Dateien – nie veröffentlichen
+agents_chat.md
+AGENTS.md
+CLAUDE.md
+.claude/
+.codex/
+.agents/
+resumes.txt
+resumes.md
+*.notes.md
+notes/
+plans/
+drafts/

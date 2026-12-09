@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Import{% endblock %}
+{% block content %}
+<h1>Kontakte aus Mails übernehmen</h1>
+
+<div class="card">
+  <h2>1. Mail weiterleiten</h2>
+  {% if imap_enabled %}
+    <p>Leite eine Mail an <code>{{ imap_user }}</code> weiter – oder setz die Adresse beim Antworten in <strong>BCC</strong>. Das CRM holt das Postfach regelmäßig ab, legt den Kontakt an und hängt die Mail mit KI-Zusammenfassung an den Verlauf.</p>
+    {% if allowed %}
+      <p class="small muted">Angenommen werden nur Mails von: {{ allowed|join(', ') }}</p>
+    {% else %}
+      <p class="flash error">ALLOWED_SENDERS ist leer – aus Sicherheitsgründen wird gerade keine Mail angenommen. Trag dort deine eigene(n) Adresse(n) ein.</p>
+    {% endif %}
+    <p class="small muted">Tipp: Hashtags in deiner Weiterleitungs-Notiz (z. B. <code>#Kooperation</code>) werden zu Tags.</p>
+  {% else %}
+    <p class="muted">Noch nicht eingerichtet. Leg ein eigenes Postfach an (z. B. <code>crm@deinedomain.de</code>) und trag die Zugangsdaten als <code>IMAP_*</code> in die Konfiguration ein{% if inbound %} – oder nutze den eingerichteten Webhook <code>/api/inbound</code>{% endif %}. Details stehen im README.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>2. Mail-Datei hochladen</h2>
+  <p class="small muted">.eml-Dateien – z. B. aus Apple Mail oder Outlook auf den Schreibtisch ziehen und hier auswählen. Funktioniert mit der Original-Mail wie mit einer Weiterleitung.</p>
+  <form method="post" action="/import/eml" enctype="multipart/form-data" class="inline">
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <input type="file" name="files" accept=".eml,message/rfc822" multiple required>
+    <button>Übernehmen</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>3. Text einfügen</h2>
+  <p class="small muted">Mailtext samt Kopfzeilen (Von/Betreff), eine Signatur oder eine Nachricht aus Instagram/LinkedIn einfügen.{% if not ai %} Ohne KI werden nur Mail-Kopfzeilen erkannt.{% endif %}</p>
+  <form method="post" action="/import/text">
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <textarea name="text" rows="10" placeholder="Von: Max Mustermann &lt;max@marke.de&gt;&#10;Betreff: Kooperationsanfrage&#10;&#10;Hallo …" required></textarea>
+    <div class="buttons"><button>Übernehmen</button></div>
+  </form>
+</div>
+{% endblock %}

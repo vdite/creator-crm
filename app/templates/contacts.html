@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="bar">
+  <h1>Kontakte <span class="muted count">{{ contacts|length }}</span></h1>
+  <div class="buttons">
+    <a class="button secondary" href="/export.csv">CSV-Export</a>
+    <a class="button" href="/contacts/new">Kontakt anlegen</a>
+  </div>
+</div>
+
+<form class="search" method="get" action="/">
+  <input type="search" name="q" value="{{ q }}" placeholder="Name, Firma, E-Mail, Betreff …" aria-label="Kontakte durchsuchen">
+  {% if tag %}<input type="hidden" name="tag" value="{{ tag }}">{% endif %}
+  <button>Suchen</button>
+  {% if q or tag %}<a href="/" class="small">zurücksetzen</a>{% endif %}
+</form>
+
+{% if tags %}
+<div class="chips">
+  {% for t in tags %}
+    {% set on = t|lower == tag|lower %}
+    <a class="chip{% if on %} on{% endif %}" href="{% if on %}/{% if q %}?q={{ q|urlencode }}{% endif %}{% else %}/?tag={{ t|urlencode }}{% if q %}&q={{ q|urlencode }}{% endif %}{% endif %}">{{ t }}</a>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if contacts %}
+<div class="card table-wrap flush">
+  <table>
+    <thead><tr><th>Name</th><th>Firma</th><th>E-Mail</th><th>Tags</th><th class="num">Zuletzt</th></tr></thead>
+    <tbody>
+    {% for c in contacts %}
+      <tr>
+        <td>
+          <a class="strong" href="/contacts/{{ c.id }}">{{ c.name or c.email or 'Ohne Namen' }}</a>
+          {% if c.position %}<div class="muted small">{{ c.position }}</div>{% endif %}
+        </td>
+        <td>{% if c.company_id %}<a href="/companies/{{ c.company_id }}">{{ c.company_name or c.company_legal_name or c.company_domain }}</a>{% endif %}</td>
+        <td>{% if c.email %}<a href="mailto:{{ c.email }}">{{ c.email }}</a>{% endif %}</td>
+        <td>{% for t in c.tags|taglist %}<span class="tag">{{ t }}</span>{% endfor %}</td>
+        <td class="num muted nowrap">{{ (c.last_activity or c.created_at)|localdate }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% elif q or tag %}
+<div class="card empty">Keine Treffer.</div>
+{% else %}
+<div class="card empty">
+  <h2>Noch keine Kontakte</h2>
+  <p>Leg einen Kontakt an, lade eine Mail hoch oder leite eine Mail an dein CRM-Postfach weiter. Name, Firma und Anliegen werden übernommen; Website, Impressum und Rechnungsadresse sucht die KI im Hintergrund.</p>
+  <div class="buttons"><a class="button" href="/contacts/new">Kontakt anlegen</a><a class="button secondary" href="/import">Mail importieren</a></div>
+</div>
+{% endif %}
+{% endblock %}

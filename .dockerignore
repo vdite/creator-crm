@@ -1,0 +1,26 @@
+.env
+.env.*
+data/
+__pycache__/
+*.pyc
+.venv/
+venv/
+.git/
+.github/
+.DS_Store
+deploy/
+dist/
+docs/
+
+# Interne Notizen und Agenten-Dateien
+agents_chat.md
+AGENTS.md
+CLAUDE.md
+.claude/
+.codex/
+.agents/
+resumes.md
+resumes.txt
+
+# Gespeicherte Mails
+**/*.eml

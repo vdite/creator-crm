@@ -1,0 +1,64 @@
+# Creator CRM – Portainer-Stack für den Homeserver (ZimaOS, CasaOS, Synology, Unraid …)
+#
+# Installation:
+#   1. Stacks → Add stack → Name "creator-crm" → Web editor: diese Datei einfügen
+#   2. Environment variables → Advanced mode: Einstellungen als NAME=Wert-Zeilen (Vorlage: .env.example)
+#   3. Deploy the stack → http://<server-ip>:8090
+#
+# Update: "Update the stack" mit "Re-pull image". Kommt eine neue Einstellung dazu, auch diese
+# Datei neu einfügen – sonst kommt die Variable nicht im Container an.
+# Daten: ${DATA_DIR}/crm.db (Standard /DATA/AppData/creator-crm) – zum Sichern diese Datei kopieren.
+#
+# Variablen (Bedeutung siehe .env.example). Für den LAN-Betrieb BASIC_AUTH_* setzen.
+#   BASIC_AUTH_USER, BASIC_AUTH_PASSWORD, OPENROUTER_API_KEY, OPENROUTER_MODEL, AI_WEB_SEARCH,
+#   AI_DATA_COLLECTION, AI_LANGUAGE, IMAP_HOST, IMAP_PORT, IMAP_SECURITY, IMAP_USER, IMAP_PASSWORD,
+#   IMAP_FOLDER, IMAP_MOVE_TO, IMAP_POLL_SECONDS, IMAP_RECIPIENT, ALLOWED_SENDERS, OWN_ADDRESSES,
+#   MAIL_AUTH_SERVER, INBOUND_TOKEN, BASE_URL, TZ,
+#   APP_PORT (8090), DATA_DIR (/DATA/AppData/creator-crm),
+#   CREATOR_CRM_IMAGE (ghcr.io/vdite/creator-crm:latest – für ein selbst gebautes Image z. B. creator-crm:local)
+
+services:
+  init-perms:
+    image: alpine:3.20
+    command: chown -R 1000:1000 /data
+    volumes:
+      - ${DATA_DIR:-/DATA/AppData/creator-crm}:/data
+    restart: "no"
+
+  creator-crm:
+    image: ${CREATOR_CRM_IMAGE:-ghcr.io/vdite/creator-crm:latest}
+    container_name: creator-crm
+    restart: unless-stopped
+    depends_on:
+      init-perms:
+        condition: service_completed_successfully
+    ports:
+      - "${APP_PORT:-8090}:8000"
+    volumes:
+      - ${DATA_DIR:-/DATA/AppData/creator-crm}:/data
+    environment:
+      TZ: ${TZ:-Europe/Berlin}
+      BASE_URL: ${BASE_URL:-}
+      BASIC_AUTH_USER: ${BASIC_AUTH_USER:-}
+      BASIC_AUTH_PASSWORD: ${BASIC_AUTH_PASSWORD:-}
+
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-anthropic/claude-haiku-5.5}
+      AI_WEB_SEARCH: ${AI_WEB_SEARCH:-true}
+      AI_DATA_COLLECTION: ${AI_DATA_COLLECTION:-deny}
+      AI_LANGUAGE: ${AI_LANGUAGE:-Deutsch}
+
+      IMAP_HOST: ${IMAP_HOST:-}
+      IMAP_PORT: ${IMAP_PORT:-993}
+      IMAP_SECURITY: ${IMAP_SECURITY:-ssl}
+      IMAP_USER: ${IMAP_USER:-}
+      IMAP_PASSWORD: ${IMAP_PASSWORD:-}
+      IMAP_FOLDER: ${IMAP_FOLDER:-INBOX}
+      IMAP_MOVE_TO: ${IMAP_MOVE_TO:-}
+      IMAP_POLL_SECONDS: ${IMAP_POLL_SECONDS:-120}
+      IMAP_RECIPIENT: ${IMAP_RECIPIENT:-}
+      ALLOWED_SENDERS: ${ALLOWED_SENDERS:-}
+      OWN_ADDRESSES: ${OWN_ADDRESSES:-}
+      MAIL_AUTH_SERVER: ${MAIL_AUTH_SERVER:-}
+
+      INBOUND_TOKEN: ${INBOUND_TOKEN:-}

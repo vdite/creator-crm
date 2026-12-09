@@ -1,0 +1,16 @@
+services:
+  creator-crm:
+    build:
+      context: .
+      target: runtime
+    container_name: creator-crm
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      # Sicherer Standard: nur auf diesem Host erreichbar. Für LAN-Zugriff bewusst ändern.
+      - "127.0.0.1:8090:8000"
+    volumes:
+      - crm-data:/data
+
+volumes:
+  crm-data:

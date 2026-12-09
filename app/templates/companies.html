@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge %}
+{% block title %}Firmen{% endblock %}
+{% block content %}
+<div class="bar">
+  <h1>Firmen <span class="muted count">{{ companies|length }}</span></h1>
+</div>
+
+<form class="search" method="get" action="/companies">
+  <input type="search" name="q" value="{{ q }}" placeholder="Name, Domain, Ort …" aria-label="Firmen durchsuchen">
+  <button>Suchen</button>
+  {% if q %}<a href="/companies" class="small">zurücksetzen</a>{% endif %}
+</form>
+
+{% if companies %}
+<div class="card table-wrap flush">
+  <table>
+    <thead><tr><th>Firma</th><th>Ort</th><th>Website</th><th class="num">Kontakte</th><th>Recherche</th></tr></thead>
+    <tbody>
+    {% for co in companies %}
+      <tr>
+        <td>
+          <a class="strong" href="/companies/{{ co.id }}">{{ co.name or co.legal_name or co.domain or 'Ohne Namen' }}</a>
+          {% if co.legal_name and co.legal_name != co.name %}<div class="muted small">{{ co.legal_name }}</div>{% endif %}
+        </td>
+        <td>{{ co.city }}</td>
+        <td>{% if co.website|safe_url %}<a href="{{ co.website|safe_url }}" target="_blank" rel="noopener noreferrer">{{ co.website|hostname }}</a>{% endif %}</td>
+        <td class="num">{{ co.contact_count }}</td>
+        <td>{{ status_badge(co) }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% elif q %}
+<div class="card empty">Keine Treffer.</div>
+{% else %}
+<div class="card empty">Noch keine Firmen. Sie entstehen automatisch, sobald ein Kontakt eine Firmenadresse hat.</div>
+{% endif %}
+
+<details class="card">
+  <summary>Firma von Hand anlegen</summary>
+  <form class="inline" method="post" action="/companies/new">
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <label>Name<input name="name" autocomplete="off"></label>
+    <label>Website<input name="website" placeholder="z. B. marke.de" autocomplete="off"></label>
+    <button>Anlegen &amp; recherchieren</button>
+  </form>
+</details>
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Status{% endblock %}
+{% block content %}
+<div class="bar"><h1>Status</h1><span class="muted small">Version {{ app_version }}</span></div>
+
+<div class="cards">
+  <div class="card">
+    <h2>KI (OpenRouter)</h2>
+    {% if cfg.ai_enabled %}
+      <dl>
+        <dt>Modell</dt><dd><code>{{ cfg.openrouter_model }}</code></dd>
+        <dt>Websuche</dt><dd>{{ 'an' if cfg.ai_web_search else 'aus' }}</dd>
+        <dt>Datenschutz</dt><dd>{{ 'nur Anbieter ohne Datenspeicherung' if cfg.ai_data_collection == 'deny' else 'alle Anbieter' }}</dd>
+        <dt>30 Tage</dt><dd>{{ usage.calls }} Anfragen · {{ '%.4f'|format(usage.cost) }} $ · {{ '{:,}'.format(usage.tokens).replace(',', '.') }} Tokens</dd>
+      </dl>
+    {% else %}
+      <p class="muted">Aus – <code>OPENROUTER_API_KEY</code> setzen. Ohne KI funktionieren Kontakte, Weiterleitung und Impressum-Link, aber keine Zusammenfassungen und keine automatische Rechnungsadresse.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>Postfach (IMAP)</h2>
+    {% if cfg.imap_enabled %}
+      <dl>
+        <dt>Konto</dt><dd><code>{{ cfg.imap_user }}</code> @ {{ cfg.imap_host }}</dd>
+        {% if cfg.imap_recipient %}<dt>Nur Mails an</dt><dd><code>{{ cfg.imap_recipient }}</code> (Sammelpostfach – alles andere bleibt unberührt)</dd>{% endif %}
+        <dt>Ordner</dt><dd>{{ cfg.imap_folder }}{% if cfg.imap_move_to %} → {{ cfg.imap_move_to }}{% endif %}</dd>
+        <dt>Abruf</dt><dd>alle {{ cfg.imap_poll_seconds }} s · zuletzt {{ imap_last_poll|local or 'noch nie' }}</dd>
+        <dt>Erlaubt</dt><dd>{% if cfg.allowed_senders %}{{ cfg.allowed_senders|join(', ') }}{% else %}<span class="down">niemand – ALLOWED_SENDERS setzen</span>{% endif %}</dd>
+        <dt>Echtheit</dt><dd>{% if cfg.mail_auth_server %}geprüft – nur Mails mit DMARC/DKIM-Bestätigung von <code>{{ cfg.mail_auth_server }}</code>{% else %}<span class="down">nicht geprüft</span> – <code>MAIL_AUTH_SERVER</code> setzen{% endif %}</dd>
+      </dl>
+      {% if imap_last_error %}<div class="flash error">{{ imap_last_error }}</div>{% endif %}
+      <form method="post" action="/status/poll">
+        <input type="hidden" name="csrf_token" value="{{ csrf }}">
+        <button class="secondary small">Jetzt abrufen</button>
+      </form>
+    {% else %}
+      <p class="muted">Nicht eingerichtet (<code>IMAP_HOST</code>, <code>IMAP_USER</code>, <code>IMAP_PASSWORD</code>).</p>
+    {% endif %}
+    <p class="small muted">Webhook <code>/api/inbound</code>: {{ 'aktiv' if cfg.inbound_token else 'aus (INBOUND_TOKEN)' }}</p>
+  </div>
+
+  <div class="card">
+    <h2>Recherche</h2>
+    <dl>
+      <dt>Wartend</dt><dd>{{ counts.get('pending', 0) + counts.get('running', 0) }}</dd>
+      <dt>Fertig</dt><dd>{{ counts.get('done', 0) }}</dd>
+      <dt>Fehlgeschlagen</dt><dd>{{ counts.get('failed', 0) }}</dd>
+    </dl>
+  </div>
+</div>
+
+<div class="card table-wrap">
+  <h2>Eingang (letzte 50)</h2>
+  {% if inbound %}
+  <table>
+    <thead><tr><th>Zeit</th><th>Quelle</th><th>Absender</th><th>Betreff</th><th>Ergebnis</th></tr></thead>
+    <tbody>
+    {% for r in inbound %}
+      <tr>
+        <td class="nowrap muted">{{ r.received_at|local }}</td>
+        <td>{{ r.source }}</td>
+        <td>{{ r.sender }}</td>
+        <td>{{ r.subject }}</td>
+        <td><span class="badge {{ 'done' if r.status == 'ok' else 'failed' }}">{{ r.status }}</span>
+          {% if r.contact_id %}<a href="/contacts/{{ r.contact_id }}">{{ r.detail }}</a>{% else %}<span class="small">{{ r.detail }}</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="muted">Noch nichts eingegangen.</p>{% endif %}
+</div>
+{% endblock %}

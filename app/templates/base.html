@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Kontakte{% endblock %} · Creator CRM</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
+  <script src="{{ url_for('static', path='app.js') }}" defer></script>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/">Creator CRM</a>
+    <nav>
+      <a href="/" {% if active == 'contacts' %}aria-current="page"{% endif %}>Kontakte</a>
+      <a href="/companies" {% if active == 'companies' %}aria-current="page"{% endif %}>Firmen</a>
+      <a href="/import" {% if active == 'import' %}aria-current="page"{% endif %}>Import</a>
+      <a href="/status" {% if active == 'status' %}aria-current="page"{% endif %}>Status</a>
+    </nav>
+    <a class="button small push" href="/contacts/new">+ Kontakt</a>
+  </header>
+  <main>
+    {% if msg %}<div class="flash" role="status">{{ msg }}</div>{% endif %}
+    {% if error %}<div class="flash error" role="alert">{{ error }}</div>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>
